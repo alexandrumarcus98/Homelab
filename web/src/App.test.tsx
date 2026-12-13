@@ -27,7 +27,7 @@ describe("App", () => {
               logs: { available: false, updatedAt: null, data: null, reason: "no_agent" },
               backups: { available: false, updatedAt: null, data: null, reason: "no_agent" },
               incidentsOpen: 0,
-              links: { muuviesUrl: null },
+              links: { boothUrl: null },
             }),
             { status: 200, headers: { "content-type": "application/json" } },
           ),
