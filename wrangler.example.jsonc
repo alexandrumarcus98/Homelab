@@ -46,7 +46,7 @@
     // HEARTBEAT_NODES_JSON, AUX_CONTAINERS_LABEL, BACKUP_LABELS_JSON,
     // NODES_JSON (e.g. [{"id":"vps","label":"VPS","kind":"vps","scopes":["vps"],"source":{"heartbeat":"vps"}}]),
     // SCOPES_JSON (e.g. [{"id":"site","label":"Site"},{"id":"media","label":"Media"},{"id":"seedbox","label":"Seedbox"},{"id":"vps","label":"VPS"}]),
-    // MUUVIES_URL (e.g. "https://media.example.com"),
+    // BOOTH_URL (e.g. "https://media.example.com"),
     // TLS_WARN_DAYS (default "30"), ALERT_WEBHOOK_CONFIGURED ("true" | "false")
   }
 }

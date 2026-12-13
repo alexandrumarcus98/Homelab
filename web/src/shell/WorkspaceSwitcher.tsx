@@ -6,7 +6,7 @@ export interface WorkspaceSwitcherProps {
 
 export function WorkspaceSwitcher({ onNavigate }: WorkspaceSwitcherProps) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const isMuuvies = pathname === "/muuvies" || pathname.startsWith("/muuvies/");
+  const isBooth = pathname === "/booth" || pathname.startsWith("/booth/");
 
   return (
     <nav
@@ -16,26 +16,26 @@ export function WorkspaceSwitcher({ onNavigate }: WorkspaceSwitcherProps) {
       <Link
         to="/"
         onClick={onNavigate}
-        aria-current={!isMuuvies ? "page" : undefined}
+        aria-current={!isBooth ? "page" : undefined}
         className={[
           "rounded-full px-3 py-1.5 text-center transition-colors duration-(--dur-state-change)",
           "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rail-active",
-          !isMuuvies ? "bg-rail-active text-on-rail-active" : "text-rail-muted hover:text-on-rail",
+          !isBooth ? "bg-rail-active text-on-rail-active" : "text-rail-muted hover:text-on-rail",
         ].join(" ")}
       >
         Ops
       </Link>
       <Link
-        to="/muuvies"
+        to="/booth"
         onClick={onNavigate}
-        aria-current={isMuuvies ? "page" : undefined}
+        aria-current={isBooth ? "page" : undefined}
         className={[
           "rounded-full px-3 py-1.5 text-center transition-colors duration-(--dur-state-change)",
           "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rail-active",
-          isMuuvies ? "bg-rail-active text-on-rail-active" : "text-rail-muted hover:text-on-rail",
+          isBooth ? "bg-rail-active text-on-rail-active" : "text-rail-muted hover:text-on-rail",
         ].join(" ")}
       >
-        Muuvies
+        Booth
       </Link>
     </nav>
   );

@@ -1,7 +1,7 @@
 import { getOverview } from "../api";
 import type { BackupsInfo, Health, NodeDetail, NodeSummary, SeedboxSnapshot, Summary, Unit } from "../contract/v2";
 import { type Env, NODE_STALE_SEC, type NodeStatus, type OverviewResponse, type ProbeSummary } from "../types";
-import { type NodeConfig, parseMuuviesUrl, parseNodesConfig, parseScopesConfig } from "./config";
+import { type NodeConfig, parseBoothUrl, parseNodesConfig, parseScopesConfig } from "./config";
 import { readSection } from "./sections";
 
 const HEALTH_RANK: Record<Health, number> = { fail: 0, warn: 1, unknown: 2, ok: 3 };
@@ -173,7 +173,7 @@ export async function getSummary(env: Env, viewerEmail: string, nowSec: number):
     logs,
     backups,
     incidentsOpen,
-    links: { muuviesUrl: parseMuuviesUrl(env.MUUVIES_URL) },
+    links: { boothUrl: parseBoothUrl(env.BOOTH_URL) },
   };
 }
 

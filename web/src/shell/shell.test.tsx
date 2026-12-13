@@ -26,7 +26,7 @@ function makeSummary(overrides: Partial<Summary> = {}): Summary {
     logs: { available: true, updatedAt: 1_700_000_000, data: { linesPerMin: 12, warn1h: 2 } },
     backups: { available: false, updatedAt: null, data: null, reason: "no_agent" },
     incidentsOpen: 1,
-    links: { muuviesUrl: "https://media.example.com" },
+    links: { boothUrl: "https://media.example.com" },
     ...overrides,
   };
 }

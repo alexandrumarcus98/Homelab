@@ -77,7 +77,7 @@ export function parseScopesConfig(rawJson?: string): Scope[] {
   }
 }
 
-export function parseMuuviesUrl(raw?: string): string | null {
+export function parseBoothUrl(raw?: string): string | null {
   const trimmed = raw?.trim();
   if (!trimmed) return null;
   try {

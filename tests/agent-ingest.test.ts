@@ -155,7 +155,7 @@ describe("POST /api/ingest/v2 and retention", () => {
               },
             },
             host_users: [{ name: "ops", sudo: true, keyFingerprints: ["SHA256:abcd...wxyz"] }],
-            muuvies_users: [
+            booth_users: [
               { username: "alex", role: "admin", emailMasked: "alex@example.com", passkeys: 2, active: true },
             ],
           },
@@ -177,7 +177,7 @@ describe("POST /api/ingest/v2 and retention", () => {
     expect(networkRow?.payload_json).not.toContain("SHOULD_NEVER_BE_STORED_KEY");
     expect(networkRow?.payload_json).not.toContain("198.51.100.5");
 
-    const usersRow = rows.results?.find((r) => r.section === "muuvies_users");
+    const usersRow = rows.results?.find((r) => r.section === "booth_users");
     expect(usersRow?.payload_json).toContain("a***@e***.com");
     expect(usersRow?.payload_json).not.toContain("alex@example.com");
   });

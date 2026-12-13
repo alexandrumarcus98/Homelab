@@ -3,6 +3,7 @@ import {
   type ActionKind,
   type AgentSnapshotV2,
   type BackupsInfo,
+  type BoothUser,
   type CertInfo,
   type DbStore,
   type Fail2banJail,
@@ -11,7 +12,6 @@ import {
   type HostUser,
   type Job,
   type MaintenanceSummary,
-  type MuuviesUser,
   type NetworkInfo,
   type PendingUpdate,
   type QueueItem,
@@ -32,7 +32,7 @@ export const VALID_SECTION_NAMES: readonly SectionName[] = [
   "updates",
   "seedbox",
   "host_users",
-  "muuvies_users",
+  "booth_users",
 ] as const;
 
 const VALID_HEALTH = new Set<Health>(["ok", "warn", "fail", "unknown"]);
@@ -53,7 +53,7 @@ const VALID_QUEUE_STATE = new Set<QueueItem["state"]>([
 const VALID_DB_ENGINE = new Set<DbStore["engine"]>(["sqlite", "d1"]);
 const VALID_JOB_KIND = new Set<Job["kind"]>(["cron", "systemd-timer", "healthcheck"]);
 const VALID_UPDATE_KIND = new Set<PendingUpdate["kind"]>(["security", "package", "container", "runtime"]);
-const VALID_MUUVIES_ROLE = new Set<MuuviesUser["role"]>(["admin", "user"]);
+const VALID_BOOTH_ROLE = new Set<BoothUser["role"]>(["admin", "user"]);
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
@@ -405,16 +405,16 @@ function maskEmailDefense(raw: unknown): string {
   return `${local[0]}***@${domain[0]}***${domain.slice(dot)}`;
 }
 
-function validateMuuviesUsers(raw: unknown): MuuviesUser[] | null {
+function validateBoothUsers(raw: unknown): BoothUser[] | null {
   if (!Array.isArray(raw)) return null;
-  const out: MuuviesUser[] = [];
+  const out: BoothUser[] = [];
   for (const u of raw.slice(0, 50)) {
     if (!isRecord(u)) continue;
     const username = cleanStr(u.username, 64);
     if (!username) continue;
     out.push({
       username,
-      role: VALID_MUUVIES_ROLE.has(u.role as MuuviesUser["role"]) ? (u.role as MuuviesUser["role"]) : "user",
+      role: VALID_BOOTH_ROLE.has(u.role as BoothUser["role"]) ? (u.role as BoothUser["role"]) : "user",
       emailMasked: maskEmailDefense(u.emailMasked),
       passkeys: nonNegInt(u.passkeys, 100),
       active: Boolean(u.active),
@@ -439,8 +439,8 @@ export function validateSection(name: SectionName, raw: unknown): unknown | null
       return validateSeedbox(raw);
     case "host_users":
       return validateHostUsers(raw);
-    case "muuvies_users":
-      return validateMuuviesUsers(raw);
+    case "booth_users":
+      return validateBoothUsers(raw);
     default:
       return null;
   }
