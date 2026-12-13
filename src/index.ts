@@ -1,8 +1,12 @@
+import { completeCommand, pollAgentCommands } from "./agent/commands";
+import { handleIngestV2, MAX_AGENT_BODY_BYTES } from "./agent/ingest-v2";
+import { handleIngestLogs } from "./agent/logs";
 import { getDbTables, getHistory, getIncidentsList, getOverview } from "./api";
-import { jsonResponse, verifyIngestAuth, verifyUserAccess } from "./auth";
+import { jsonResponse, verifyAgentAuth, verifyIngestAuth, verifyUserAccess } from "./auth";
 import { runScheduledTasks, tryAcquireManualCronCooldown } from "./cron";
 import { handleIngest, parseAllowedNodeIds } from "./ingest";
 import type { Env } from "./types";
+import { handleV2Route } from "./v2/router";
 
 function isSameOriginPost(request: Request, url: URL): boolean {
   const secFetchSite = request.headers.get("sec-fetch-site");
@@ -21,6 +25,7 @@ function isSameOriginPost(request: Request, url: URL): boolean {
 }
 
 const MAX_INGEST_BODY_BYTES = 65_536;
+const AGENT_RESULT_RE = /^\/api\/agent\/commands\/([a-zA-Z0-9-]+)\/result$/;
 
 async function readBodyUpTo(request: Request, limit: number): Promise<string | null> {
   if (!request.body) return "";
@@ -48,16 +53,17 @@ async function readBodyUpTo(request: Request, limit: number): Promise<string | n
 
 async function parseJsonBody(
   request: Request,
+  maxBytes = MAX_INGEST_BODY_BYTES,
 ): Promise<{ ok: true; data: unknown } | { ok: false; status: number; error: string }> {
   const contentLength = request.headers.get("content-length");
   if (contentLength !== null) {
     const declared = Number(contentLength);
-    if (Number.isFinite(declared) && declared > MAX_INGEST_BODY_BYTES) {
+    if (Number.isFinite(declared) && declared > maxBytes) {
       return { ok: false, status: 413, error: "Payload too large" };
     }
   }
   try {
-    const raw = await readBodyUpTo(request, MAX_INGEST_BODY_BYTES);
+    const raw = await readBodyUpTo(request, maxBytes);
     if (raw === null) {
       return { ok: false, status: 413, error: "Payload too large" };
     }
@@ -73,15 +79,16 @@ export default {
       const url = new URL(request.url);
       const nowSec = Math.floor(Date.now() / 1000);
 
+      // 1a. v1 watchdog & remote probe ingest (CF_INGEST_ACCESS_AUD + INGEST_BEARER_TOKEN).
       if (url.pathname === "/api/ingest/vps" || url.pathname === "/api/ingest/node") {
-        if (request.method !== "POST") {
-          return jsonResponse({ error: "Method not allowed" }, 405);
-        }
         const auth = await verifyIngestAuth(request, env);
         if (!auth.ok) {
           return jsonResponse({ error: auth.error }, auth.status);
         }
-        const parsed = await parseJsonBody(request);
+        if (request.method !== "POST") {
+          return jsonResponse({ error: "Method not allowed" }, 405);
+        }
+        const parsed = await parseJsonBody(request, MAX_INGEST_BODY_BYTES);
         if (!parsed.ok) {
           return jsonResponse({ error: parsed.error }, parsed.status);
         }
@@ -95,10 +102,73 @@ export default {
         return jsonResponse({ ok: true, nodeId: result.nodeId, status: result.status, recordedAt: nowSec }, 202);
       }
 
+      // 1b. VPS ops-agent v2 ingest, log shipping, and command channel (CF_INGEST_ACCESS_AUD + dedicated AGENT_BEARER_TOKEN).
+      if (url.pathname.startsWith("/api/ingest/") || url.pathname.startsWith("/api/agent/")) {
+        const auth = await verifyAgentAuth(request, env);
+        if (!auth.ok) {
+          return jsonResponse({ error: auth.error }, auth.status);
+        }
+
+        if (url.pathname === "/api/ingest/v2") {
+          if (request.method !== "POST") {
+            return jsonResponse({ error: "Method not allowed" }, 405);
+          }
+          const parsed = await parseJsonBody(request, MAX_AGENT_BODY_BYTES);
+          if (!parsed.ok) {
+            return jsonResponse({ error: parsed.error }, parsed.status);
+          }
+          return handleIngestV2(parsed.data, env, nowSec);
+        }
+
+        if (url.pathname === "/api/ingest/logs") {
+          if (request.method !== "POST") {
+            return jsonResponse({ error: "Method not allowed" }, 405);
+          }
+          const parsed = await parseJsonBody(request, MAX_AGENT_BODY_BYTES);
+          if (!parsed.ok) {
+            return jsonResponse({ error: parsed.error }, parsed.status);
+          }
+          return handleIngestLogs(parsed.data, env, nowSec);
+        }
+
+        if (url.pathname === "/api/agent/commands") {
+          if (request.method !== "GET") {
+            return jsonResponse({ error: "Method not allowed" }, 405);
+          }
+          const rawWait = Number(url.searchParams.get("wait") || "0");
+          const commands = await pollAgentCommands(env.DB, rawWait, () => Math.floor(Date.now() / 1000));
+          return jsonResponse(commands);
+        }
+
+        const resultMatch = AGENT_RESULT_RE.exec(url.pathname);
+        if (resultMatch) {
+          if (request.method !== "POST") {
+            return jsonResponse({ error: "Method not allowed" }, 405);
+          }
+          const parsed = await parseJsonBody(request, 32_768);
+          if (!parsed.ok) {
+            return jsonResponse({ error: parsed.error }, parsed.status);
+          }
+          return completeCommand(env.DB, resultMatch[1], parsed.data, nowSec);
+        }
+
+        return jsonResponse({ error: "Not found" }, 404);
+      }
+
+      // 2. Human user routes (CF_ACCESS_AUD + ALLOWED_EMAILS).
       if (url.pathname.startsWith("/api/")) {
         const user = await verifyUserAccess(request, env);
         if (!user.ok) {
-          return jsonResponse({ error: user.error }, user.status);
+          const body =
+            user.status === 403 && url.pathname.startsWith("/api/v2/")
+              ? { error: user.error, code: "SESSION_EXPIRED" }
+              : { error: user.error };
+          return jsonResponse(body, user.status);
+        }
+
+        const v2Response = await handleV2Route(request, url, env, user.email, nowSec, isSameOriginPost, parseJsonBody);
+        if (v2Response) {
+          return v2Response;
         }
 
         if (url.pathname === "/api/overview" && request.method === "GET") {
@@ -153,6 +223,7 @@ export default {
         return jsonResponse({ error: "Not found" }, 404);
       }
 
+      // 3. Static SPA assets.
       return env.ASSETS.fetch(request);
     } catch (err) {
       console.error("Unhandled worker error:", err instanceof Error ? err.message : "Unknown error");

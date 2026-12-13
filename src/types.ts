@@ -9,6 +9,7 @@ export interface Env {
   CF_ACCESS_AUD: string;
   CF_INGEST_ACCESS_AUD?: string;
   INGEST_BEARER_TOKEN?: string;
+  AGENT_BEARER_TOKEN?: string;
   HEALTHCHECKS_API_KEY?: string;
   CF_ANALYTICS_TOKEN?: string;
   LOCAL_DEV_BYPASS?: string;
@@ -21,6 +22,11 @@ export interface Env {
   HEARTBEAT_NODES_JSON?: string;
   AUX_CONTAINERS_LABEL?: string;
   BACKUP_LABELS_JSON?: string;
+  NODES_JSON?: string;
+  SCOPES_JSON?: string;
+  MUUVIES_URL?: string;
+  TLS_WARN_DAYS?: string;
+  ALERT_WEBHOOK_CONFIGURED?: string;
 }
 
 export interface DashboardLink {

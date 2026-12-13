@@ -8,11 +8,19 @@ if [[ ! -f "$PATTERNS_FILE" ]]; then
   exit 0
 fi
 
-# Read non-empty, non-comment regex lines into an array.
+# Read and validate non-empty, non-comment regex lines without ever echoing pattern text.
 PATTERNS=()
+pat_lineno=0
 while IFS= read -r line || [[ -n "$line" ]]; do
+  pat_lineno=$((pat_lineno + 1))
   line="${line%$'\r'}"
   [[ -z "$line" || "$line" == \#* ]] && continue
+  rc=0
+  printf '' | grep -E -e "$line" >/dev/null 2>&1 || rc=$?
+  if [[ $rc -ge 2 ]]; then
+    echo "privacy-scan: invalid regex in ${PATTERNS_FILE}:${pat_lineno}" >&2
+    exit 2
+  fi
   PATTERNS+=("$line")
 done < "$PATTERNS_FILE"
 
@@ -30,13 +38,38 @@ should_skip() {
   return 1
 }
 
-FILES=()
+GREP_ARGS=(-E -n -h -I)
+for pat in "${PATTERNS[@]}"; do
+  GREP_ARGS+=(-e "$pat")
+done
+
+FOUND=0
+
+scan_output() {
+  local file_label="$1"
+  local out="$2"
+  while IFS=: read -r lineno _rest; do
+    [[ -n "$lineno" ]] || continue
+    echo "${file_label}:${lineno}"
+    FOUND=1
+  done <<< "$out"
+}
+
 if [[ $# -eq 0 || "$1" == "--staged" ]]; then
   while IFS= read -r -d '' f; do
     should_skip "$f" && continue
-    [[ -f "$f" ]] && FILES+=("$f")
+    rc=0
+    out="$(git show ":$f" 2>/dev/null | grep "${GREP_ARGS[@]}" 2>/dev/null)" || rc=$?
+    if [[ $rc -ge 2 ]]; then
+      echo "privacy-scan: grep failed while scanning staged file ${f}" >&2
+      exit 2
+    fi
+    if [[ $rc -eq 0 && -n "$out" ]]; then
+      scan_output "$f" "$out"
+    fi
   done < <(git diff --cached --name-only -z --diff-filter=ACM)
 else
+  FILES=()
   for arg in "$@"; do
     if [[ -d "$arg" ]]; then
       while IFS= read -r -d '' f; do
@@ -50,25 +83,18 @@ else
       FILES+=("$arg")
     fi
   done
+
+  for f in "${FILES[@]}"; do
+    rc=0
+    out="$(grep "${GREP_ARGS[@]}" -- "$f" 2>/dev/null)" || rc=$?
+    if [[ $rc -ge 2 ]]; then
+      echo "privacy-scan: grep failed while scanning ${f}" >&2
+      exit 2
+    fi
+    if [[ $rc -eq 0 && -n "$out" ]]; then
+      scan_output "$f" "$out"
+    fi
+  done
 fi
-
-if [[ ${#FILES[@]} -eq 0 ]]; then
-  exit 0
-fi
-
-GREP_ARGS=(-E -n -h -I)
-for pat in "${PATTERNS[@]}"; do
-  GREP_ARGS+=(-e "$pat")
-done
-
-FOUND=0
-for f in "${FILES[@]}"; do
-  # Extract only line numbers so matched text is never printed.
-  while IFS=: read -r lineno _rest; do
-    [[ -n "$lineno" ]] || continue
-    echo "${f}:${lineno}"
-    FOUND=1
-  done < <(grep "${GREP_ARGS[@]}" -- "$f" 2>/dev/null || true)
-done
 
 exit "$FOUND"

@@ -38,11 +38,15 @@
     "CF_ZONE_ID": "",
     "CF_ACCESS_TEAM_DOMAIN": "your-team.cloudflareaccess.com"
     // Set sensitive/instance values via `wrangler secret put` (never commit):
-    // CF_ACCESS_AUD, CF_INGEST_ACCESS_AUD, INGEST_BEARER_TOKEN,
+    // CF_ACCESS_AUD, CF_INGEST_ACCESS_AUD, INGEST_BEARER_TOKEN, AGENT_BEARER_TOKEN,
     // HEALTHCHECKS_API_KEY, CF_ANALYTICS_TOKEN
     // Optional vars: ALLOWED_EMAILS (comma-separated, case-insensitive),
     // SERVICE_TOKEN_EXPIRIES_JSON (e.g. {"vps":"2027-03-01"}),
     // PROBE_TARGETS_JSON, DASHBOARD_LINKS_JSON,
-    // HEARTBEAT_NODES_JSON, AUX_CONTAINERS_LABEL, BACKUP_LABELS_JSON
+    // HEARTBEAT_NODES_JSON, AUX_CONTAINERS_LABEL, BACKUP_LABELS_JSON,
+    // NODES_JSON (e.g. [{"id":"vps","label":"VPS","kind":"vps","scopes":["vps"],"source":{"heartbeat":"vps"}}]),
+    // SCOPES_JSON (e.g. [{"id":"site","label":"Site"},{"id":"media","label":"Media"},{"id":"seedbox","label":"Seedbox"},{"id":"vps","label":"VPS"}]),
+    // MUUVIES_URL (e.g. "https://media.example.com"),
+    // TLS_WARN_DAYS (default "30"), ALERT_WEBHOOK_CONFIGURED ("true" | "false")
   }
 }
