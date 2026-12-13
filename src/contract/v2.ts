@@ -1,0 +1,343 @@
+export type Health = "ok" | "warn" | "fail" | "unknown";
+
+export interface Scope {
+  id: string;
+  label: string;
+}
+
+export interface Section<T> {
+  available: boolean;
+  updatedAt: number | null;
+  data: T | null;
+  reason?: "no_agent" | "stale" | "disabled";
+}
+
+export interface NodeSummary {
+  id: string;
+  label: string;
+  kind: "vps" | "seedbox" | "site" | "probe";
+  scopes: string[];
+  health: Health;
+  latencyMs: number | null;
+  detail: string;
+  lastSeenAt: number | null;
+}
+
+export interface NodeDetail extends NodeSummary {
+  meters: {
+    key: "cpu" | "mem" | "disk" | "cache" | "tls_days";
+    label: string;
+    value: number;
+    max: number;
+    unit: string;
+  }[];
+  facts: {
+    label: string;
+    value: string;
+  }[];
+  actions: {
+    kind: ActionKind;
+    target: string;
+    label: string;
+  }[];
+}
+
+export interface Summary {
+  generatedAt: number;
+  viewer: { email: string };
+  status: { up: number; total: number };
+  headline: string;
+  nodes: NodeSummary[];
+  scopes: Scope[];
+  traffic: Section<{
+    requestsPerHour: number;
+    p95Ms: number | null;
+    errors5xx: number;
+  }>;
+  logs: Section<{
+    linesPerMin: number;
+    warn1h: number;
+  }>;
+  backups: Section<{
+    lastSnapshotAt: number | null;
+    vpsDiskUsedPct: number | null;
+    seedboxFreeBytes: number | null;
+  }>;
+  incidentsOpen: number;
+  links: { muuviesUrl: string | null };
+}
+
+export interface Unit {
+  id: string;
+  name: string;
+  nodeId: string;
+  scope: string;
+  runtime: "docker" | "systemd";
+  state: "running" | "exited" | "restarting" | "paused" | "unknown";
+  health: Health;
+  cpuPct: number | null;
+  memBytes: number | null;
+  uptimeSec: number | null;
+  restarts: number | null;
+  image: string | null;
+  bindings: string[];
+  aux: boolean;
+  actions: ActionKind[];
+}
+
+export interface WgPeer {
+  name: string;
+  allowedIps: string;
+  latestHandshakeSec: number | null;
+  rxBytes: number;
+  txBytes: number;
+}
+
+export interface FirewallRule {
+  port: string;
+  proto: "tcp" | "udp" | "any";
+  action: "allow" | "limit" | "deny";
+  comment: string;
+}
+
+export interface Fail2banJail {
+  name: string;
+  banned: number;
+  totalBanned: number;
+}
+
+export interface CertInfo {
+  host: string;
+  expiresAt: number;
+}
+
+export interface NetworkInfo {
+  wg: { iface: string; peers: WgPeer[] } | null;
+  firewall: {
+    active: boolean;
+    defaultIncoming: "deny" | "allow" | "reject";
+    rules: FirewallRule[];
+  } | null;
+  fail2ban: Fail2banJail[];
+  certs: CertInfo[];
+}
+
+export interface QueueItem {
+  id: string;
+  name: string;
+  category: string;
+  state: "downloading" | "seeding" | "completed" | "paused" | "stalled" | "queued" | "error";
+  progress: number;
+  sizeBytes: number;
+  downBps: number;
+  upBps: number;
+  ratio: number;
+  etaSec: number | null;
+  seeds: number;
+  peers: number;
+}
+
+export interface ServiceHealth {
+  name: string;
+  ok: boolean;
+  latencyMs: number | null;
+  version: string | null;
+}
+
+export interface MaintenanceSummary {
+  stalled: number;
+  arrWarnings: number;
+  duplicates: number;
+  items: {
+    id: string;
+    title: string;
+    source: string;
+    message: string;
+  }[];
+}
+
+export interface SeedboxSnapshot {
+  downBps: number;
+  upBps: number;
+  freeBytes: number | null;
+  activeTorrents: number;
+  queue: QueueItem[];
+  services: ServiceHealth[];
+  maintenance: MaintenanceSummary;
+}
+
+export interface ResticSnapshot {
+  id: string;
+  time: number;
+  sizeBytes: number | null;
+  durationSec: number | null;
+}
+
+export interface DbStore {
+  name: string;
+  nodeId: string;
+  engine: "sqlite" | "d1";
+  sizeBytes: number | null;
+  lastCheckAt: number | null;
+  checkOk: boolean | null;
+}
+
+export interface BackupsInfo {
+  restic: ResticSnapshot[];
+  databases: DbStore[];
+}
+
+export interface Job {
+  id: string;
+  name: string;
+  nodeId: string;
+  kind: "cron" | "systemd-timer" | "healthcheck";
+  schedule: string;
+  nextRunAt: number | null;
+  lastRunAt: number | null;
+  lastExit: number | null;
+  lastDurationSec: number | null;
+  lastOutput: string | null;
+  runnable: boolean;
+}
+
+export interface PendingUpdate {
+  name: string;
+  nodeId: string;
+  from: string;
+  to: string;
+  kind: "security" | "package" | "container" | "runtime";
+}
+
+export interface LogLine {
+  id: number;
+  ts: number;
+  nodeId: string;
+  scope: string;
+  unit: string;
+  level: "debug" | "info" | "warn" | "error";
+  msg: string;
+}
+
+export interface HostUser {
+  name: string;
+  sudo: boolean;
+  keyFingerprints: string[];
+}
+
+export interface MuuviesUser {
+  username: string;
+  role: "admin" | "user";
+  emailMasked: string;
+  passkeys: number;
+  active: boolean;
+}
+
+export interface SettingsView {
+  viewer: { email: string };
+  hostUsers: Section<HostUser[]>;
+  muuviesUsers: Section<MuuviesUser[]>;
+  alerting: { healthchecks: boolean; webhookConfigured: boolean };
+  policy: { tlsWarnDays: number; nodeStaleMin: number };
+  links: { muuviesUrl: string | null };
+}
+
+export type ActionKind =
+  | "container.restart"
+  | "job.run"
+  | "backup.snapshot"
+  | "seedbox.pause"
+  | "seedbox.resume"
+  | "seedbox.blacklist_research";
+
+export interface ActionIntent {
+  intentId: string;
+  kind: ActionKind;
+  target: string;
+  summary: string;
+  destructive: boolean;
+  expiresAt: number;
+}
+
+export interface ActionStatus {
+  id: string;
+  kind: ActionKind;
+  target: string;
+  status: "queued" | "claimed" | "succeeded" | "failed" | "expired";
+  requestedBy: string;
+  createdAt: number;
+  finishedAt: number | null;
+  exitCode: number | null;
+  output: string | null;
+}
+
+export interface AgentSnapshotV2 {
+  schema_version: 2;
+  node_id: string;
+  collected_at: number;
+  sections: Partial<{
+    units: Unit[];
+    network: NetworkInfo;
+    backups: BackupsInfo;
+    jobs: Job[];
+    updates: PendingUpdate[];
+    seedbox: SeedboxSnapshot;
+    host_users: HostUser[];
+    muuvies_users: MuuviesUser[];
+  }>;
+}
+
+export interface AgentCommand {
+  id: string;
+  kind: ActionKind;
+  target: string;
+  params: Record<string, string>;
+}
+
+export interface AgentCommandResult {
+  ok: boolean;
+  exit_code: number | null;
+  output: string;
+}
+
+export interface ActionRule {
+  destructive: boolean;
+  targetPattern: RegExp;
+  summary: (target: string) => string;
+}
+
+const SLUG_TARGET_RE = /^[a-z0-9][a-z0-9_.-]{0,63}$/;
+const INFOHASH_RE = /^[a-f0-9]{40}(?:[a-f0-9]{24})?$/;
+
+export const ACTION_RULES: Record<ActionKind, ActionRule> = {
+  "container.restart": {
+    destructive: true,
+    targetPattern: SLUG_TARGET_RE,
+    summary: (target) => `Restart container ${target}`,
+  },
+  "job.run": {
+    destructive: false,
+    targetPattern: SLUG_TARGET_RE,
+    summary: (target) => `Run job ${target}`,
+  },
+  "backup.snapshot": {
+    destructive: false,
+    targetPattern: /^restic-vps$/,
+    summary: (target) => `Trigger backup snapshot ${target}`,
+  },
+  "seedbox.pause": {
+    destructive: false,
+    targetPattern: INFOHASH_RE,
+    summary: (target) => `Pause torrent ${target}`,
+  },
+  "seedbox.resume": {
+    destructive: false,
+    targetPattern: INFOHASH_RE,
+    summary: (target) => `Resume torrent ${target}`,
+  },
+  "seedbox.blacklist_research": {
+    destructive: true,
+    targetPattern: /^(radarr|sonarr):[0-9]{1,10}$/,
+    summary: (target) => `Blacklist and re-search ${target}`,
+  },
+};

@@ -14,3 +14,5 @@ dist/
 coverage/
 *.log
 *.zip
+stitch_*/
+.privacy-patterns
