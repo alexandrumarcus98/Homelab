@@ -27,3 +27,11 @@ Read the matching skill in `.agents/skills/` (mirrored at `.claude/skills/`) whe
 - `src/ingest.ts`, `src/api.ts`, `src/index.ts` — Watchdog/probe ingest handler, overview/history query API, and CSRF-protected `POST /api/cron/run`.
 - `azure-probe/` — Azure Functions (`0 */15 * * * *`) remote probe pushing `PROBE_NODE_ID` (default `remote-probe`) telemetry.
 - `public/` — Static operations console UI with strict `style-src 'self'` CSP in `public/_headers`.
+
+## Plan Status Upkeep
+
+After any PR in this repo is merged, opened or closed, or a plan item is finished, update the status section (section 5, "Status update") at the end of `dashboard-audit-prompt-plan-2026-12-07.md` in `notes/` in the same session:
+- Set the prompt's row to Merged, Open or Not started, with the PR number as evidence (check `git log` and `gh pr list --state all`).
+- Add new work that isn't in the plan under "Other merged work".
+- Refresh the open-PR list and the "Suggested next order".
+- Change the date in the section heading. Never mark an item done without a matching commit or PR.

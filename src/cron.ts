@@ -199,11 +199,20 @@ export async function runScheduledTasks(env: Env, nowSec: number, forceAnalytics
 
     await syncTokenExpiryWatch(env.DB, env.SERVICE_TOKEN_EXPIRIES_JSON, nowSec);
 
-    // Prune raw samples older than 30 days and resolved incidents older than 90 days.
+    // Prune raw samples (30d), resolved incidents (90d), logs (24h), commands & audit (90d), and expire stale intents/claims.
     await env.DB.batch([
       env.DB.prepare("DELETE FROM probe_samples WHERE checked_at < ?").bind(nowSec - 30 * 86400),
       env.DB.prepare("DELETE FROM vps_snapshots WHERE created_at < ?").bind(nowSec - 30 * 86400),
       env.DB.prepare("DELETE FROM incidents WHERE status = 'resolved' AND resolved_at < ?").bind(nowSec - 90 * 86400),
+      env.DB.prepare("DELETE FROM log_lines WHERE ts < ?").bind(nowSec - 86400),
+      env.DB.prepare(
+        "UPDATE ops_commands SET status = 'expired' WHERE status = 'intent' AND intent_expires_at < ?",
+      ).bind(nowSec),
+      env.DB.prepare(
+        "UPDATE ops_commands SET status = 'failed', finished_at = ?, output = 'agent timeout' WHERE status = 'claimed' AND claimed_at < ?",
+      ).bind(nowSec, nowSec - 20 * 60),
+      env.DB.prepare("DELETE FROM ops_commands WHERE created_at < ?").bind(nowSec - 90 * 86400),
+      env.DB.prepare("DELETE FROM audit_log WHERE created_at < ?").bind(nowSec - 90 * 86400),
     ]);
 
     await invalidateDashboardCaches(env.DB);

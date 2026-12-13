@@ -76,7 +76,7 @@ describe("scripts/privacy-scan.sh", () => {
     expect(res.stdout).toBe("");
   });
 
-  it("scans staged files in --staged mode", () => {
+  it("scans the staged index blob in --staged mode even after working tree is cleaned", () => {
     const dir = makeTempDir();
     const patternsFile = path.join(dir, ".privacy-patterns");
     const leaked = path.join(dir, "leaked.txt");
@@ -85,6 +85,8 @@ describe("scripts/privacy-scan.sh", () => {
     writeFileSync(patternsFile, "secret-host\n", "utf8");
     writeFileSync(leaked, "line1\nline2\nsecret-host\n", "utf8");
     spawnSync("git", ["add", "leaked.txt"], { cwd: dir });
+    // Overwrite working tree with clean text; staged blob still has the leak.
+    writeFileSync(leaked, "line1\nline2\nclean\n", "utf8");
 
     const res = spawnSync("bash", [SCRIPT, "--staged"], {
       cwd: dir,
@@ -95,5 +97,24 @@ describe("scripts/privacy-scan.sh", () => {
     expect(res.status).toBe(1);
     expect(res.stdout.trim()).toBe("leaked.txt:3");
     expect(res.stdout).not.toContain("secret-host");
+  });
+
+  it("exits non-zero when .privacy-patterns contains an invalid regex without printing it", () => {
+    const dir = makeTempDir();
+    const patternsFile = path.join(dir, ".privacy-patterns");
+    const cleanFile = path.join(dir, "clean.txt");
+
+    writeFileSync(patternsFile, "valid-pattern\n[unclosed-secret\n", "utf8");
+    writeFileSync(cleanFile, "clean content\n", "utf8");
+
+    const res = spawnSync("bash", [SCRIPT, cleanFile], {
+      env: { ...process.env, PRIVACY_PATTERNS: patternsFile },
+      encoding: "utf8",
+    });
+
+    expect(res.status).toBe(2);
+    expect(res.stderr).toContain("invalid regex");
+    expect(res.stderr).toContain(":2");
+    expect(res.stderr).not.toContain("unclosed-secret");
   });
 });

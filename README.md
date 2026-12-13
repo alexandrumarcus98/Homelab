@@ -1,6 +1,6 @@
 # Edge Ops Dashboard
 
-[![CI](https://github.com/alexandrumarcus98/malex-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/alexandrumarcus98/malex-dashboard/actions/workflows/ci.yml)
+[![CI](https://github.com/alexandrumarcus98/homelab/actions/workflows/ci.yml/badge.svg)](https://github.com/alexandrumarcus98/homelab/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 Serverless operations & monitoring console running on **Cloudflare Workers + Static Assets + D1 + Cron Triggers**, gated by **Cloudflare Zero Trust Access** (`$0/month`, zero steady-state host RAM overhead).

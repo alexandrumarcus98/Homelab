@@ -105,21 +105,21 @@ export async function timingSafeSecretEqual(provided: string, expected: string):
   return diff === 0;
 }
 
-/** Verify machine-to-machine ingest requests via Bearer secret plus Cloudflare Access JWT. */
-export async function verifyIngestAuth(
+async function verifyMachineAuth(
   request: Request,
   env: Env,
+  expectedSecret: string,
+  codePrefix: "INGEST" | "AGENT",
 ): Promise<{ ok: true } | { ok: false; status: 403 | 500; error: string }> {
-  const expectedSecret = env.INGEST_BEARER_TOKEN ?? "";
   const authHeader = request.headers.get("authorization") ?? "";
   const match = /^Bearer\s+(.+)$/i.exec(authHeader);
   if (!match) {
-    return authFailure(403, "INGEST_MISSING_BEARER");
+    return authFailure(403, `${codePrefix}_MISSING_BEARER`);
   }
 
   const secretValid = await timingSafeSecretEqual(match[1].trim(), expectedSecret);
   if (!secretValid) {
-    return authFailure(403, "INGEST_INVALID_BEARER");
+    return authFailure(403, `${codePrefix}_INVALID_BEARER`);
   }
 
   if (isLocalhostBypass(request, env)) {
@@ -128,17 +128,17 @@ export async function verifyIngestAuth(
 
   const jwt = request.headers.get("cf-access-jwt-assertion");
   if (!jwt) {
-    return authFailure(403, "INGEST_MISSING_JWT");
+    return authFailure(403, `${codePrefix}_MISSING_JWT`);
   }
 
   const teamDomain = env.CF_ACCESS_TEAM_DOMAIN?.trim();
   if (!teamDomain) {
-    return authFailure(500, "INGEST_MISSING_TEAM_DOMAIN");
+    return authFailure(500, `${codePrefix}_MISSING_TEAM_DOMAIN`);
   }
 
   const audience = env.CF_INGEST_ACCESS_AUD?.trim();
   if (!audience) {
-    return authFailure(500, "INGEST_MISSING_AUD");
+    return authFailure(500, `${codePrefix}_MISSING_AUD`);
   }
 
   try {
@@ -149,8 +149,24 @@ export async function verifyIngestAuth(
     });
     return { ok: true };
   } catch {
-    return authFailure(403, "INGEST_INVALID_JWT");
+    return authFailure(403, `${codePrefix}_INVALID_JWT`);
   }
+}
+
+/** Verify machine-to-machine ingest requests via Bearer secret plus Cloudflare Access JWT. */
+export async function verifyIngestAuth(
+  request: Request,
+  env: Env,
+): Promise<{ ok: true } | { ok: false; status: 403 | 500; error: string }> {
+  return verifyMachineAuth(request, env, env.INGEST_BEARER_TOKEN ?? "", "INGEST");
+}
+
+/** Verify VPS ops-agent requests via dedicated AGENT_BEARER_TOKEN plus Cloudflare Access JWT. */
+export async function verifyAgentAuth(
+  request: Request,
+  env: Env,
+): Promise<{ ok: true } | { ok: false; status: 403 | 500; error: string }> {
+  return verifyMachineAuth(request, env, env.AGENT_BEARER_TOKEN ?? "", "AGENT");
 }
 
 /** Build a non-cacheable JSON response with baseline security headers. */
