@@ -6,13 +6,43 @@ import {
   type RouterHistory,
   redirect,
 } from "@tanstack/react-router";
+import { type ComponentType, lazy, Suspense } from "react";
 import { z } from "zod";
 import { AppShell } from "@/shell/AppShell";
 import { PlaceholderView } from "@/views/PlaceholderView";
 
+const OverviewView = lazy(() => import("@/views/overview/OverviewView"));
+const ContainersView = lazy(() => import("@/views/containers/ContainersView"));
+const NetworkView = lazy(() => import("@/views/network/NetworkView"));
+const SeedboxView = lazy(() => import("@/views/seedbox/SeedboxView"));
+const LogsView = lazy(() => import("@/views/logs/LogsView"));
+const BackupsView = lazy(() => import("@/views/backups/BackupsView"));
+const JobsView = lazy(() => import("@/views/jobs/JobsView"));
+const IncidentsView = lazy(() => import("@/views/incidents/IncidentsView"));
+const SettingsView = lazy(() => import("@/views/settings/SettingsView"));
+const BoothView = lazy(() => import("@/views/booth/BoothView"));
+
+function withSuspense(Component: ComponentType) {
+  return function LazyRouteView() {
+    return (
+      <Suspense
+        fallback={
+          <div role="status" aria-busy="true" className="space-y-4 animate-pulse">
+            <div className="h-8 w-64 rounded-base bg-surface-high" />
+            <div className="h-32 w-full rounded-lg bg-surface-container" />
+          </div>
+        }
+      >
+        <Component />
+      </Suspense>
+    );
+  };
+}
+
 const searchSchema = z.object({
   scope: z.string().optional(),
   sel: z.string().optional(),
+  tab: z.string().optional(),
 });
 
 export type AppSearch = z.infer<typeof searchSchema>;
@@ -34,99 +64,61 @@ const rootRoute = createRootRoute({
 const overviewRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
-  component: () => (
-    <PlaceholderView
-      title="Infrastructure Overview"
-      description="Live node health, traffic, latencies, and maintenance timeline."
-    />
-  ),
+  component: withSuspense(OverviewView),
 });
 
 const containersRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/containers",
-  component: () => (
-    <PlaceholderView
-      title="Containers & Services"
-      description="Docker containers and systemd units across managed hosts."
-    />
-  ),
+  component: withSuspense(ContainersView),
 });
 
 const networkRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/network",
-  component: () => (
-    <PlaceholderView
-      title="Network & WireGuard"
-      description="WireGuard mesh peers, firewall rules, Fail2ban jails, and TLS certificates."
-    />
-  ),
+  component: withSuspense(NetworkView),
 });
 
 const seedboxRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/seedbox",
-  component: () => (
-    <PlaceholderView
-      title="Seedbox & Downloads"
-      description="qBittorrent transfer queue, *arr service health, and cleanup actions."
-    />
-  ),
+  component: withSuspense(SeedboxView),
 });
 
 const logsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/logs",
-  component: () => (
-    <PlaceholderView title="Live Logs" description="Redacted real-time journald and container log stream." />
-  ),
+  component: withSuspense(LogsView),
 });
 
 const backupsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/backups",
-  component: () => (
-    <PlaceholderView title="DB & Backups" description="Restic snapshots, SQLite integrity checks, and D1 tables." />
-  ),
+  component: withSuspense(BackupsView),
 });
 
 const jobsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/jobs",
-  component: () => (
-    <PlaceholderView title="Jobs & Cron" description="Scheduled cron tasks, systemd timers, and Healthchecks.io." />
-  ),
+  component: withSuspense(JobsView),
 });
 
 const incidentsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/incidents",
-  component: () => (
-    <PlaceholderView title="Incidents & Updates" description="Open and resolved incidents plus pending updates." />
-  ),
+  component: withSuspense(IncidentsView),
 });
 
 const settingsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/settings",
-  component: () => (
-    <PlaceholderView
-      title="Settings & Security"
-      description="Read-only host access, Booth accounts, alerting status, and appearance."
-    />
-  ),
+  component: withSuspense(SettingsView),
 });
 
 const boothRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/booth",
-  component: () => (
-    <PlaceholderView
-      title="Booth Workspace"
-      description="Media transfer status, *arr service health, and maintenance summary."
-    />
-  ),
+  component: withSuspense(BoothView),
 });
 
 const legacyInfraRoute = createRoute({

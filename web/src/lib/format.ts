@@ -125,3 +125,73 @@ export function maskEmail(email: string): string {
   if (dot <= 0) return `${local[0]}***@${domain[0] ?? "*"}***`;
   return `${local[0]}***@${domain[0]}***${domain.slice(dot)}`;
 }
+
+export function fmtCompactNumber(value: number): string {
+  if (!Number.isFinite(value)) return "—";
+  if (value >= 1_000_000) {
+    return `${(value / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
+  }
+  if (value >= 1_000) {
+    return `${(value / 1_000).toFixed(1).replace(/\.0$/, "")}k`;
+  }
+  return String(Math.round(value));
+}
+
+export function fmtRate(bps: number): string {
+  if (!Number.isFinite(bps) || bps <= 0) return "0 B/s";
+  return `${fmtBytes(bps)}/s`;
+}
+
+export function fmtUptimeSec(sec: number | null | undefined): string {
+  if (sec === null || sec === undefined || !Number.isFinite(sec) || sec < 0) return "—";
+  if (sec < 60) return `${Math.round(sec)}s`;
+  const days = Math.floor(sec / 86400);
+  const hours = Math.floor((sec % 86400) / 3600);
+  const mins = Math.floor((sec % 3600) / 60);
+  if (days > 0) return `${days}d ${hours}h`;
+  if (hours > 0) return `${hours}h ${mins}m`;
+  return `${mins}m`;
+}
+
+export function fmtDurationPrecise(sec: number | null | undefined): string {
+  if (sec === null || sec === undefined || !Number.isFinite(sec) || sec < 0) return "—";
+  const rounded = Math.floor(sec);
+  const hours = Math.floor(rounded / 3600);
+  const mins = Math.floor((rounded % 3600) / 60);
+  const remSec = rounded % 60;
+  if (hours > 0) return `${hours}h ${mins}m`;
+  if (mins > 0) return `${mins}m ${remSec}s`;
+  return `${remSec}s`;
+}
+
+export function fmtUtcHms(epochSec: number | null | undefined): string {
+  if (!epochSec) return "—";
+  const d = new Date(epochSec * 1000);
+  const hh = String(d.getUTCHours()).padStart(2, "0");
+  const mm = String(d.getUTCMinutes()).padStart(2, "0");
+  const ss = String(d.getUTCSeconds()).padStart(2, "0");
+  return `${hh}:${mm}:${ss}`;
+}
+
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+
+export function fmtCronHuman(schedule: string): string {
+  const parts = schedule.trim().split(/\s+/);
+  if (parts.length !== 5) return schedule;
+  const [min, hour, dom, mon, dow] = parts;
+  if (min.startsWith("*/") && hour === "*" && dom === "*" && mon === "*" && dow === "*") {
+    return `every ${min.slice(2)}m`;
+  }
+  if (/^\d+$/.test(min) && hour === "*" && dom === "*" && mon === "*" && dow === "*") {
+    return `hourly :${min.padStart(2, "0")} UTC`;
+  }
+  if (/^\d+$/.test(min) && /^\d+$/.test(hour) && dom === "*" && mon === "*") {
+    const hm = `${hour.padStart(2, "0")}:${min.padStart(2, "0")} UTC`;
+    if (dow === "*") return `daily ${hm}`;
+    const dayIdx = Number(dow);
+    if (Number.isInteger(dayIdx) && dayIdx >= 0 && dayIdx <= 6) {
+      return `weekly ${WEEKDAYS[dayIdx]} ${hm}`;
+    }
+  }
+  return schedule;
+}
