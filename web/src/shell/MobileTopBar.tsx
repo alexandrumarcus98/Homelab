@@ -3,7 +3,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { LogOut, Menu, Waypoints, X } from "lucide-react";
 import { useState } from "react";
 import { maskEmail } from "@/lib/format";
-import { NAV_GROUPS, OPS_NAV_ITEMS } from "./nav";
+import { BOOTH_NAV_ITEMS, NAV_GROUPS, OPS_NAV_ITEMS } from "./nav";
 import { StatusChip } from "./StatusChip";
 import { ThemeToggle } from "./ThemeToggle";
 import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
@@ -18,6 +18,13 @@ export interface MobileTopBarProps {
 export function MobileTopBar({ up, total, logsWarn1h = 0, viewerEmail }: MobileTopBarProps) {
   const [open, setOpen] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const activeBoothTab = useRouterState({
+    select: (s) => {
+      const search = s.location.search as Record<string, unknown>;
+      return typeof search.tab === "string" ? search.tab : "overview";
+    },
+  });
+  const isBooth = pathname === "/booth" || pathname.startsWith("/booth/");
 
   return (
     <header className="flex items-center justify-between gap-2 bg-rail px-4 py-3 text-on-rail">
@@ -69,18 +76,18 @@ export function MobileTopBar({ up, total, logsWarn1h = 0, viewerEmail }: MobileT
               </div>
 
               <nav aria-label="Mobile navigation" className="flex-1 space-y-5 overflow-y-auto">
-                {NAV_GROUPS.map((group) => (
-                  <div key={group} className="space-y-1">
-                    <p className="px-3 pb-1 text-label-sm uppercase tracking-wider text-rail-muted">{group}</p>
+                {isBooth ? (
+                  <div className="space-y-1">
+                    <p className="px-3 pb-1 text-label-sm uppercase tracking-wider text-rail-muted">Booth</p>
                     <ul className="space-y-1">
-                      {OPS_NAV_ITEMS.filter((item) => item.group === group).map((item) => {
+                      {BOOTH_NAV_ITEMS.map((item) => {
                         const Icon = item.icon;
-                        const active = pathname === item.to;
-                        const badge = item.badgeKey === "logsWarn1h" && logsWarn1h > 0 ? logsWarn1h : null;
+                        const active = activeBoothTab === item.tab;
                         return (
-                          <li key={item.to}>
+                          <li key={item.tab}>
                             <Link
-                              to={item.to}
+                              to="/booth"
+                              search={item.tab === "overview" ? {} : { tab: item.tab }}
                               onClick={() => setOpen(false)}
                               aria-current={active ? "page" : undefined}
                               className={[
@@ -94,18 +101,51 @@ export function MobileTopBar({ up, total, logsWarn1h = 0, viewerEmail }: MobileT
                                 <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                                 <span>{item.label}</span>
                               </span>
-                              {badge !== null ? (
-                                <span className="num rounded-full bg-card-amber px-2 py-0.5 text-mono-sm text-on-card">
-                                  {badge}
-                                </span>
-                              ) : null}
                             </Link>
                           </li>
                         );
                       })}
                     </ul>
                   </div>
-                ))}
+                ) : (
+                  NAV_GROUPS.map((group) => (
+                    <div key={group} className="space-y-1">
+                      <p className="px-3 pb-1 text-label-sm uppercase tracking-wider text-rail-muted">{group}</p>
+                      <ul className="space-y-1">
+                        {OPS_NAV_ITEMS.filter((item) => item.group === group).map((item) => {
+                          const Icon = item.icon;
+                          const active = pathname === item.to;
+                          const badge = item.badgeKey === "logsWarn1h" && logsWarn1h > 0 ? logsWarn1h : null;
+                          return (
+                            <li key={item.to}>
+                              <Link
+                                to={item.to}
+                                onClick={() => setOpen(false)}
+                                aria-current={active ? "page" : undefined}
+                                className={[
+                                  "flex min-h-11 items-center justify-between rounded-full px-3 py-2 text-label-lg",
+                                  active
+                                    ? "bg-rail-active text-on-rail-active"
+                                    : "text-on-rail hover:bg-primary-container",
+                                ].join(" ")}
+                              >
+                                <span className="flex items-center gap-3">
+                                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                  <span>{item.label}</span>
+                                </span>
+                                {badge !== null ? (
+                                  <span className="num rounded-full bg-card-amber px-2 py-0.5 text-mono-sm text-on-card">
+                                    {badge}
+                                  </span>
+                                ) : null}
+                              </Link>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  ))
+                )}
               </nav>
 
               <div className="border-t border-primary-container pt-4">

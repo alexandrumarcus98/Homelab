@@ -8,6 +8,7 @@ export interface SectionStateProps<T> {
   isLoading: boolean;
   error: unknown;
   title?: string;
+  bare?: boolean;
   children: (data: T) => ReactNode;
 }
 
@@ -28,38 +29,37 @@ function formatReason(section: Section<unknown> | undefined): string {
   return "No telemetry available.";
 }
 
-export function SectionState<T>({ section, isLoading, error, title, children }: SectionStateProps<T>) {
+export function SectionState<T>({ section, isLoading, error, title, bare = false, children }: SectionStateProps<T>) {
   if (isLoading) {
-    return (
-      <Card title={title} className="animate-pulse">
-        <div role="status" aria-busy="true" aria-label="Loading section" className="space-y-3">
-          <div className="h-4 w-1/3 rounded-sm bg-surface-high" />
-          <div className="h-16 w-full rounded-base bg-surface-container" />
-        </div>
-      </Card>
+    const skeleton = (
+      <div role="status" aria-busy="true" aria-label="Loading section" className="space-y-3 animate-pulse">
+        <div className="h-4 w-1/3 rounded-sm bg-surface-high/60" />
+        <div className="h-12 w-full rounded-base bg-surface-container/60" />
+      </div>
     );
+    return bare ? skeleton : <Card title={title}>{skeleton}</Card>;
   }
 
   if (error) {
     const message = error instanceof Error ? error.message : "Unable to load section data.";
-    return (
-      <Card title={title}>
-        <div role="alert" className="rounded-md bg-error-container px-4 py-3 text-body-md text-on-error-container">
-          {message}
-        </div>
-      </Card>
+    const errEl = (
+      <div role="alert" className="rounded-md bg-error-container px-4 py-3 text-body-md text-on-error-container">
+        {message}
+      </div>
     );
+    return bare ? errEl : <Card title={title}>{errEl}</Card>;
   }
 
   if (!section?.available || section.data === null) {
-    return (
-      <Card title={title}>
-        <div className="flex flex-col gap-1 py-2">
-          <p className="text-title-md text-on-surface">Not reported yet</p>
-          <p className="text-body-md text-on-surface-variant">{formatReason(section)}</p>
-        </div>
-      </Card>
+    const emptyEl = (
+      <div className="flex flex-col gap-1 py-1">
+        <p className={bare ? "text-title-md" : "text-title-md text-on-surface"}>Not reported yet</p>
+        <p className={bare ? "text-body-sm opacity-80" : "text-body-md text-on-surface-variant"}>
+          {formatReason(section)}
+        </p>
+      </div>
     );
+    return bare ? emptyEl : <Card title={title}>{emptyEl}</Card>;
   }
 
   return <>{children(section.data)}</>;

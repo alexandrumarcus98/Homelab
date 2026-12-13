@@ -4,6 +4,7 @@ import type {
   ActionStatus,
   BackupsInfo,
   Job,
+  LogLine,
   NetworkInfo,
   NodeDetail,
   PendingUpdate,
@@ -51,6 +52,19 @@ export interface CreateIntentBody {
   kind: ActionKind;
   target: string;
   params?: Record<string, string>;
+}
+
+export interface LogsQueryArgs {
+  after?: number;
+  level?: string;
+  scope?: string;
+  q?: string;
+  limit?: number;
+}
+
+export interface LogsResponse {
+  lines: LogLine[];
+  cursor: number;
 }
 
 export const opsApi = createApi({
@@ -104,6 +118,18 @@ export const opsApi = createApi({
     }),
     getSettings: builder.query<SettingsView, void>({
       query: () => "/api/v2/settings",
+    }),
+    getLogs: builder.query<LogsResponse, LogsQueryArgs | undefined>({
+      query: (arg) => {
+        const params = new URLSearchParams();
+        if (arg?.after !== undefined) params.set("after", String(arg.after));
+        if (arg?.level) params.set("level", arg.level);
+        if (arg?.scope) params.set("scope", arg.scope);
+        if (arg?.q) params.set("q", arg.q);
+        if (arg?.limit !== undefined) params.set("limit", String(arg.limit));
+        const qs = params.toString();
+        return qs ? `/api/v2/logs?${qs}` : "/api/v2/logs";
+      },
     }),
     getIncidents: builder.query<IncidentsResponse, { status?: "open" | "resolved" | "all" } | undefined>({
       query: (arg) => {
@@ -170,6 +196,7 @@ export const {
   useGetJobsQuery,
   useGetUpdatesQuery,
   useGetSettingsQuery,
+  useGetLogsQuery,
   useGetIncidentsQuery,
   useGetHistoryQuery,
   useGetDbTablesQuery,

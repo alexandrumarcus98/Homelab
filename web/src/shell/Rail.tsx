@@ -3,7 +3,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { ChevronLeft, LogOut, Waypoints } from "lucide-react";
 import { useState } from "react";
 import { maskEmail } from "@/lib/format";
-import { NAV_GROUPS, OPS_NAV_ITEMS } from "./nav";
+import { BOOTH_NAV_ITEMS, NAV_GROUPS, OPS_NAV_ITEMS } from "./nav";
 import { StatusChip } from "./StatusChip";
 import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
 
@@ -28,6 +28,13 @@ export function Rail({ up, total, logsWarn1h = 0, viewerEmail }: RailProps) {
   const [collapsed, setCollapsed] = useState<boolean>(() => readInitialCollapsed());
   const [revealEmail, setRevealEmail] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const activeBoothTab = useRouterState({
+    select: (s) => {
+      const search = s.location.search as Record<string, unknown>;
+      return typeof search.tab === "string" ? search.tab : "overview";
+    },
+  });
+  const isBooth = pathname === "/booth" || pathname.startsWith("/booth/");
 
   const toggleCollapsed = () => {
     setCollapsed((prev) => {
@@ -88,20 +95,19 @@ export function Rail({ up, total, logsWarn1h = 0, viewerEmail }: RailProps) {
         )}
 
         <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-2">
-          {NAV_GROUPS.map((group) => (
-            <div key={group} className="space-y-1">
+          {isBooth ? (
+            <div className="space-y-1">
               <p className={collapsed ? "sr-only" : "px-3 pb-1 text-label-sm uppercase tracking-wider text-rail-muted"}>
-                {group}
+                Booth
               </p>
               <ul className="space-y-1">
-                {OPS_NAV_ITEMS.filter((item) => item.group === group).map((item) => {
+                {BOOTH_NAV_ITEMS.map((item) => {
                   const Icon = item.icon;
-                  const active = pathname === item.to;
-                  const badge = item.badgeKey === "logsWarn1h" && logsWarn1h > 0 ? logsWarn1h : null;
-
+                  const active = activeBoothTab === item.tab;
                   const linkEl = (
                     <Link
-                      to={item.to}
+                      to="/booth"
+                      search={item.tab === "overview" ? {} : { tab: item.tab }}
                       aria-current={active ? "page" : undefined}
                       className={[
                         "flex items-center rounded-full py-2 text-label-lg transition-colors duration-(--dur-state-change)",
@@ -114,16 +120,10 @@ export function Rail({ up, total, logsWarn1h = 0, viewerEmail }: RailProps) {
                         <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                         <span className={collapsed ? "sr-only" : "truncate"}>{item.label}</span>
                       </span>
-                      {!collapsed && badge !== null ? (
-                        <span className="num rounded-full bg-card-amber px-2 py-0.5 text-mono-sm text-on-card">
-                          {badge}
-                        </span>
-                      ) : null}
                     </Link>
                   );
-
                   return (
-                    <li key={item.to}>
+                    <li key={item.tab}>
                       {collapsed ? (
                         <Tooltip.Root>
                           <Tooltip.Trigger asChild>{linkEl}</Tooltip.Trigger>
@@ -145,7 +145,68 @@ export function Rail({ up, total, logsWarn1h = 0, viewerEmail }: RailProps) {
                 })}
               </ul>
             </div>
-          ))}
+          ) : (
+            NAV_GROUPS.map((group) => (
+              <div key={group} className="space-y-1">
+                <p
+                  className={collapsed ? "sr-only" : "px-3 pb-1 text-label-sm uppercase tracking-wider text-rail-muted"}
+                >
+                  {group}
+                </p>
+                <ul className="space-y-1">
+                  {OPS_NAV_ITEMS.filter((item) => item.group === group).map((item) => {
+                    const Icon = item.icon;
+                    const active = pathname === item.to;
+                    const badge = item.badgeKey === "logsWarn1h" && logsWarn1h > 0 ? logsWarn1h : null;
+
+                    const linkEl = (
+                      <Link
+                        to={item.to}
+                        aria-current={active ? "page" : undefined}
+                        className={[
+                          "flex items-center rounded-full py-2 text-label-lg transition-colors duration-(--dur-state-change)",
+                          "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rail-active",
+                          collapsed ? "justify-center px-2" : "justify-between px-3",
+                          active ? "bg-rail-active text-on-rail-active" : "text-on-rail hover:bg-primary-container",
+                        ].join(" ")}
+                      >
+                        <span className="flex items-center gap-3 min-w-0">
+                          <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          <span className={collapsed ? "sr-only" : "truncate"}>{item.label}</span>
+                        </span>
+                        {!collapsed && badge !== null ? (
+                          <span className="num rounded-full bg-card-amber px-2 py-0.5 text-mono-sm text-on-card">
+                            {badge}
+                          </span>
+                        ) : null}
+                      </Link>
+                    );
+
+                    return (
+                      <li key={item.to}>
+                        {collapsed ? (
+                          <Tooltip.Root>
+                            <Tooltip.Trigger asChild>{linkEl}</Tooltip.Trigger>
+                            <Tooltip.Portal>
+                              <Tooltip.Content
+                                side="right"
+                                sideOffset={8}
+                                className="z-50 rounded-base bg-inverse-surface px-2.5 py-1 text-label-sm text-inverse-on-surface"
+                              >
+                                {item.label}
+                              </Tooltip.Content>
+                            </Tooltip.Portal>
+                          </Tooltip.Root>
+                        ) : (
+                          linkEl
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))
+          )}
         </nav>
 
         <div className="border-t border-primary-container px-4 py-4">
