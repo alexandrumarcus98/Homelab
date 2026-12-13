@@ -31,7 +31,7 @@ function makeEnv(overrides: Partial<Env> = {}): Env {
       { id: "site", label: "Site", url: "https://example.com" },
       { id: "media", label: "Media", url: "https://media.example.com/health" },
     ]),
-    MUUVIES_URL: "https://media.example.com",
+    BOOTH_URL: "https://media.example.com",
     ...overrides,
   };
 }
@@ -125,7 +125,7 @@ describe("GET /api/v2/* read endpoints", () => {
     expect(res.headers.get("cache-control")).toBe("no-store");
     const summary = (await res.json()) as Summary;
     expect(summary.status).toEqual({ up: 3, total: 4 });
-    expect(summary.links.muuviesUrl).toBe("https://media.example.com");
+    expect(summary.links.boothUrl).toBe("https://media.example.com");
     expect(summary.scopes).toHaveLength(4);
   });
 

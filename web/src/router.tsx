@@ -113,17 +113,17 @@ const settingsRoute = createRoute({
   component: () => (
     <PlaceholderView
       title="Settings & Security"
-      description="Read-only host access, Muuvies accounts, alerting status, and appearance."
+      description="Read-only host access, Booth accounts, alerting status, and appearance."
     />
   ),
 });
 
-const muuviesRoute = createRoute({
+const boothRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "/muuvies",
+  path: "/booth",
   component: () => (
     <PlaceholderView
-      title="Muuvies Workspace"
+      title="Booth Workspace"
       description="Media transfer status, *arr service health, and maintenance summary."
     />
   ),
@@ -155,7 +155,7 @@ export const routeTree = rootRoute.addChildren([
   jobsRoute,
   incidentsRoute,
   settingsRoute,
-  muuviesRoute,
+  boothRoute,
   legacyInfraRoute,
   legacyDbRoute,
 ]);

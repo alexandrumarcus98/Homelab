@@ -8,11 +8,11 @@ import {
   type AgentCommandResult,
   type AgentSnapshotV2,
   type BackupsInfo,
+  type BoothUser,
   type Health,
   type HostUser,
   type Job,
   type LogLine,
-  type MuuviesUser,
   type NetworkInfo,
   type NodeDetail,
   type NodeSummary,
@@ -84,7 +84,7 @@ describe("v2 contract types and ACTION_RULES", () => {
     expectTypeOf<PendingUpdate["kind"]>().toEqualTypeOf<"security" | "package" | "container" | "runtime">();
     expectTypeOf<LogLine["level"]>().toEqualTypeOf<"debug" | "info" | "warn" | "error">();
     expectTypeOf<HostUser["keyFingerprints"]>().toEqualTypeOf<string[]>();
-    expectTypeOf<MuuviesUser["role"]>().toEqualTypeOf<"admin" | "user">();
+    expectTypeOf<BoothUser["role"]>().toEqualTypeOf<"admin" | "user">();
     expectTypeOf<SettingsView["alerting"]>().toEqualTypeOf<{ healthchecks: boolean; webhookConfigured: boolean }>();
     expectTypeOf<ActionIntent["destructive"]>().toBeBoolean();
     expectTypeOf<ActionStatus["status"]>().toEqualTypeOf<"queued" | "claimed" | "succeeded" | "failed" | "expired">();

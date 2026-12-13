@@ -24,7 +24,7 @@ export interface Env {
   BACKUP_LABELS_JSON?: string;
   NODES_JSON?: string;
   SCOPES_JSON?: string;
-  MUUVIES_URL?: string;
+  BOOTH_URL?: string;
   TLS_WARN_DAYS?: string;
   ALERT_WEBHOOK_CONFIGURED?: string;
 }

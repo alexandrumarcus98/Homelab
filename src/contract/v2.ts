@@ -64,7 +64,7 @@ export interface Summary {
     seedboxFreeBytes: number | null;
   }>;
   incidentsOpen: number;
-  links: { muuviesUrl: string | null };
+  links: { boothUrl: string | null };
 }
 
 export interface Unit {
@@ -225,7 +225,7 @@ export interface HostUser {
   keyFingerprints: string[];
 }
 
-export interface MuuviesUser {
+export interface BoothUser {
   username: string;
   role: "admin" | "user";
   emailMasked: string;
@@ -236,10 +236,10 @@ export interface MuuviesUser {
 export interface SettingsView {
   viewer: { email: string };
   hostUsers: Section<HostUser[]>;
-  muuviesUsers: Section<MuuviesUser[]>;
+  boothUsers: Section<BoothUser[]>;
   alerting: { healthchecks: boolean; webhookConfigured: boolean };
   policy: { tlsWarnDays: number; nodeStaleMin: number };
-  links: { muuviesUrl: string | null };
+  links: { boothUrl: string | null };
 }
 
 export type ActionKind =
@@ -283,7 +283,7 @@ export interface AgentSnapshotV2 {
     updates: PendingUpdate[];
     seedbox: SeedboxSnapshot;
     host_users: HostUser[];
-    muuvies_users: MuuviesUser[];
+    booth_users: BoothUser[];
   }>;
 }
 
