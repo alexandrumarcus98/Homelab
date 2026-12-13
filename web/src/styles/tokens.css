@@ -1,0 +1,265 @@
+/*
+ * malex.ops design tokens (Tailwind v4).
+ * Source of truth: Stitch export "malex_ops_style_guide" (2026-12-13). Values copied verbatim.
+ * Target path: malex-dashboard/web/src/styles/tokens.css, imported once from web/src/styles/app.css
+ * right after `@import "tailwindcss";`.
+ *
+ * The export duplicates every utility as `bg-light-x dark:bg-dark-x`. We collapse each pair into ONE
+ * semantic utility (`bg-surface`) whose value flips when <html> has class `dark`. Components never
+ * write `dark:` for palette colours; `dark:` is only for the rare layout difference.
+ *
+ * Fixed (mode-independent) colours: the charcoal nav rail and the four bento card fills. They are
+ * identical in light and dark in every exported screen.
+ */
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------- Light (warm alabaster canvas) ---------- */
+:root {
+  color-scheme: light;
+  --ops-primary: #18181b;
+  --ops-on-primary: #ffffff;
+  --ops-primary-container: #303033;
+  --ops-on-primary-container: #f5f3ef;
+  --ops-secondary: #5a6400;
+  --ops-on-secondary: #ffffff;
+  --ops-secondary-container: #ddeb74;
+  --ops-on-secondary-container: #1a1e00;
+  --ops-tertiary: #1760a5;
+  --ops-on-tertiary: #ffffff;
+  --ops-tertiary-container: #d3e3ff;
+  --ops-on-tertiary-container: #001c39;
+  --ops-error: #ba1a1a;
+  --ops-on-error: #ffffff;
+  --ops-error-container: #ffdad5;
+  --ops-on-error-container: #930009;
+  --ops-warning: #904d00;
+  --ops-on-warning: #ffffff;
+  --ops-warning-container: #ffdcc3;
+  --ops-on-warning-container: #2f1500;
+  --ops-success: #3f6212;
+  --ops-on-success: #ffffff;
+  --ops-success-container: #c3f18d;
+  --ops-on-success-container: #102000;
+  --ops-surface: #fbf9f5;
+  --ops-surface-dim: #e4e2de;
+  --ops-surface-bright: #ffffff;
+  --ops-surface-lowest: #ffffff;
+  --ops-surface-low: #f5f3ef;
+  --ops-surface-container: #f0eeea;
+  --ops-surface-high: #eae8e4;
+  --ops-surface-highest: #e4e2de;
+  --ops-on-surface: #1b1c1a;
+  --ops-surface-variant: #e4e1e7;
+  --ops-on-surface-variant: #47464b;
+  --ops-outline: #77767b;
+  --ops-outline-variant: #d5d3ce;
+  --ops-inverse-surface: #30312e;
+  --ops-inverse-on-surface: #f2f0ec;
+  --ops-inverse-primary: #c8c5ca;
+}
+
+/* ---------- Night Ops Dark (deep charcoal-olive) ---------- */
+:root.dark {
+  color-scheme: dark;
+  --ops-primary: #e4e1e6;
+  --ops-on-primary: #1b1b1e;
+  --ops-primary-container: #303033;
+  --ops-on-primary-container: #e4e1e6;
+  --ops-secondary: #c1cf5c;
+  --ops-on-secondary: #2e3400;
+  --ops-secondary-container: #434b00;
+  --ops-on-secondary-container: #ddeb74;
+  --ops-tertiary: #a3c9ff;
+  --ops-on-tertiary: #00315c;
+  --ops-tertiary-container: #004882;
+  --ops-on-tertiary-container: #d3e3ff;
+  --ops-error: #ffb4ab;
+  --ops-on-error: #690004;
+  --ops-error-container: #930009;
+  --ops-on-error-container: #ffdad5;
+  --ops-warning: #ffb77d;
+  --ops-on-warning: #4d2600;
+  --ops-warning-container: #6e3900;
+  --ops-on-warning-container: #ffdcc3;
+  --ops-success: #a8d473;
+  --ops-on-success: #1e3700;
+  --ops-success-container: #2e4f00;
+  --ops-on-success-container: #c3f18d;
+  --ops-surface: #131412;
+  --ops-surface-dim: #0e0e0c;
+  --ops-surface-bright: #2a2a28;
+  --ops-surface-lowest: #0e0e0c;
+  --ops-surface-low: #1b1c1a;
+  --ops-surface-container: #1f201e;
+  --ops-surface-high: #2a2a28;
+  --ops-surface-highest: #343532;
+  --ops-on-surface: #e4e2de;
+  --ops-surface-variant: #47464b;
+  --ops-on-surface-variant: #c8c5cb;
+  --ops-outline: #919095;
+  --ops-outline-variant: #47464b;
+  --ops-inverse-surface: #e4e2de;
+  --ops-inverse-on-surface: #30312e;
+  --ops-inverse-primary: #5f5e61;
+}
+
+/* Semantic utilities: bg-surface, text-on-surface-variant, border-outline-variant, bg-warning-container ... */
+@theme inline {
+  --color-primary: var(--ops-primary);
+  --color-on-primary: var(--ops-on-primary);
+  --color-primary-container: var(--ops-primary-container);
+  --color-on-primary-container: var(--ops-on-primary-container);
+  --color-secondary: var(--ops-secondary);
+  --color-on-secondary: var(--ops-on-secondary);
+  --color-secondary-container: var(--ops-secondary-container);
+  --color-on-secondary-container: var(--ops-on-secondary-container);
+  --color-tertiary: var(--ops-tertiary);
+  --color-on-tertiary: var(--ops-on-tertiary);
+  --color-tertiary-container: var(--ops-tertiary-container);
+  --color-on-tertiary-container: var(--ops-on-tertiary-container);
+  --color-error: var(--ops-error);
+  --color-on-error: var(--ops-on-error);
+  --color-error-container: var(--ops-error-container);
+  --color-on-error-container: var(--ops-on-error-container);
+  --color-warning: var(--ops-warning);
+  --color-on-warning: var(--ops-on-warning);
+  --color-warning-container: var(--ops-warning-container);
+  --color-on-warning-container: var(--ops-on-warning-container);
+  --color-success: var(--ops-success);
+  --color-on-success: var(--ops-on-success);
+  --color-success-container: var(--ops-success-container);
+  --color-on-success-container: var(--ops-on-success-container);
+  --color-surface: var(--ops-surface);
+  --color-surface-dim: var(--ops-surface-dim);
+  --color-surface-bright: var(--ops-surface-bright);
+  --color-surface-lowest: var(--ops-surface-lowest);
+  --color-surface-low: var(--ops-surface-low);
+  --color-surface-container: var(--ops-surface-container);
+  --color-surface-high: var(--ops-surface-high);
+  --color-surface-highest: var(--ops-surface-highest);
+  --color-on-surface: var(--ops-on-surface);
+  --color-surface-variant: var(--ops-surface-variant);
+  --color-on-surface-variant: var(--ops-on-surface-variant);
+  --color-outline: var(--ops-outline);
+  --color-outline-variant: var(--ops-outline-variant);
+  --color-inverse-surface: var(--ops-inverse-surface);
+  --color-inverse-on-surface: var(--ops-inverse-on-surface);
+  --color-inverse-primary: var(--ops-inverse-primary);
+}
+
+@theme {
+  /* Fixed colours (same in both modes) */
+  --color-rail: #161618;
+  --color-on-rail: #f5f3ef;
+  --color-rail-muted: #9e9ca0;
+  --color-rail-active: #b8d4d0;
+  --color-on-rail-active: #1b1c1a;
+  --color-card-amber: #f3c853;
+  --color-card-lilac: #b8d4d0; /* named "lilac" in the export, but it is a sage/teal */
+  --color-card-olive: #a8b545;
+  --color-card-sky: #a4c1ec;
+  --color-on-card: #1b1c1a;
+
+  /* Typography: Montserrat = headings + hub mark, Instrument Sans = body/labels, Source Code Pro = data */
+  --font-display: "Montserrat Variable", "Montserrat", ui-sans-serif, sans-serif;
+  --font-body: "Instrument Sans Variable", "Instrument Sans", ui-sans-serif, sans-serif;
+  --font-mono: "Source Code Pro Variable", "Source Code Pro", ui-monospace, monospace;
+
+  --text-display-lg: 36px;
+  --text-display-lg--line-height: 42px;
+  --text-display-lg--letter-spacing: -0.5px;
+  --text-display-lg--font-weight: 600;
+  --text-display-lg-mobile: 26px;
+  --text-display-lg-mobile--line-height: 32px;
+  --text-display-lg-mobile--letter-spacing: -0.3px;
+  --text-display-lg-mobile--font-weight: 600;
+  --text-headline-lg: 24px;
+  --text-headline-lg--line-height: 30px;
+  --text-headline-lg--letter-spacing: -0.25px;
+  --text-headline-lg--font-weight: 600;
+  --text-headline-md: 18px;
+  --text-headline-md--line-height: 24px;
+  --text-headline-md--letter-spacing: -0.15px;
+  --text-headline-md--font-weight: 600;
+  --text-title-md: 15px;
+  --text-title-md--line-height: 20px;
+  --text-title-md--letter-spacing: 0px;
+  --text-title-md--font-weight: 700;
+  --text-body-md: 14px;
+  --text-body-md--line-height: 20px;
+  --text-body-md--letter-spacing: 0px;
+  --text-body-md--font-weight: 400;
+  --text-body-sm: 12px;
+  --text-body-sm--line-height: 16px;
+  --text-body-sm--letter-spacing: 0.1px;
+  --text-body-sm--font-weight: 400;
+  --text-label-lg: 13px;
+  --text-label-lg--line-height: 18px;
+  --text-label-lg--letter-spacing: 0.1px;
+  --text-label-lg--font-weight: 600;
+  --text-label-sm: 12px;
+  --text-label-sm--line-height: 16px;
+  --text-label-sm--letter-spacing: 0.25px;
+  --text-label-sm--font-weight: 600;
+  --text-mono-md: 13px;
+  --text-mono-md--line-height: 18px;
+  --text-mono-md--letter-spacing: 0px;
+  --text-mono-md--font-weight: 500;
+  --text-mono-sm: 12px;
+  --text-mono-sm--line-height: 16px;
+  --text-mono-sm--letter-spacing: 0px;
+  --text-mono-sm--font-weight: 500;
+
+  /* Radius (export DEFAULT 12px is exposed as rounded-base) */
+  --radius-sm: 8px;
+  --radius-base: 12px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+
+  /* Named spacing: p-gutter-md, gap-section, px-page-margin ... */
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 12px;
+  --spacing-gutter-lg: 16px;
+  --spacing-gutter-xl: 24px;
+  --spacing-section: 32px;
+  --spacing-page-margin: 24px;
+
+  /* Rail widths (export: w-56 expanded, w-16 collapsed) */
+  --spacing-rail: 224px;
+  --spacing-rail-collapsed: 64px;
+
+  /* Large-screen workspace caps */
+  --breakpoint-2k: 2048px;
+  --breakpoint-4k: 3200px;
+  --container-workspace-2k: 1600px;
+  --container-workspace-4k: 1920px;
+
+  /* Motion */
+  --ease-state-change: ease-out;
+  --ease-surface-enter: cubic-bezier(0.2, 0, 0, 1);
+  --ease-surface-exit: cubic-bezier(0.3, 0, 1, 1);
+}
+
+/* Durations are not a Tailwind theme namespace; use duration-(--dur-state-change). */
+:root {
+  --dur-state-change: 120ms;
+  --dur-surface-enter: 200ms;
+  --dur-surface-exit: 150ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-state-change: 0ms;
+    --dur-surface-enter: 0ms;
+    --dur-surface-exit: 0ms;
+  }
+}
+
+/* Data text: every IP, latency, byte count, timestamp and log line uses .num or font-mono + tabular-nums. */
+@utility num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}

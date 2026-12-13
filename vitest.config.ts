@@ -1,5 +1,6 @@
 import path from "node:path";
 import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
+import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
@@ -8,7 +9,7 @@ export default defineConfig({
       {
         plugins: [
           cloudflareTest(async () => {
-            const migrationsPath = path.join(__dirname, "migrations");
+            const migrationsPath = path.join(import.meta.dirname, "migrations");
             const migrations = await readD1Migrations(migrationsPath);
             return {
               main: "./src/index.ts",
@@ -32,6 +33,21 @@ export default defineConfig({
           name: "node",
           environment: "node",
           include: ["tests/privacy-scan.test.ts"],
+        },
+      },
+      {
+        plugins: [react()],
+        resolve: {
+          alias: {
+            "@": path.resolve(import.meta.dirname, "web/src"),
+            "@contract": path.resolve(import.meta.dirname, "src/contract"),
+          },
+        },
+        test: {
+          name: "web",
+          environment: "jsdom",
+          include: ["web/src/**/*.test.{ts,tsx}"],
+          setupFiles: ["./web/src/test/setup.ts"],
         },
       },
     ],

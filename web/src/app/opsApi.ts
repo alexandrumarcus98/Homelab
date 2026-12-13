@@ -1,0 +1,181 @@
+import type {
+  ActionIntent,
+  ActionKind,
+  ActionStatus,
+  BackupsInfo,
+  Job,
+  NetworkInfo,
+  NodeDetail,
+  PendingUpdate,
+  Section,
+  SeedboxSnapshot,
+  SettingsView,
+  Summary,
+  Unit,
+} from "@contract";
+import { createApi } from "@reduxjs/toolkit/query/react";
+import { useEffect, useState } from "react";
+import { httpBaseQuery } from "./http";
+import type { DbTablesResponse, HistoryResponse, IncidentsResponse, OverviewResponse } from "./v1-types";
+
+export const POLL_MS = {
+  summary: 30_000,
+  node: 30_000,
+  containers: 30_000,
+  network: 60_000,
+  seedbox: 15_000,
+  backups: 300_000,
+  jobs: 60_000,
+  updates: 300_000,
+  action: 2_000,
+} as const;
+
+export function usePageVisible(): boolean {
+  const [visible, setVisible] = useState<boolean>(() => (typeof document === "undefined" ? true : !document.hidden));
+
+  useEffect(() => {
+    const onChange = () => setVisible(!document.hidden);
+    document.addEventListener("visibilitychange", onChange);
+    return () => document.removeEventListener("visibilitychange", onChange);
+  }, []);
+
+  return visible;
+}
+
+export function usePollInterval(ms: number): number {
+  const visible = usePageVisible();
+  return visible ? ms : 0;
+}
+
+export interface CreateIntentBody {
+  kind: ActionKind;
+  target: string;
+  params?: Record<string, string>;
+}
+
+export const opsApi = createApi({
+  reducerPath: "opsApi",
+  baseQuery: httpBaseQuery,
+  refetchOnFocus: true,
+  tagTypes: [
+    "Summary",
+    "Node",
+    "Containers",
+    "Network",
+    "Seedbox",
+    "Backups",
+    "Jobs",
+    "Updates",
+    "Incidents",
+    "Actions",
+  ],
+  endpoints: (builder) => ({
+    getSummary: builder.query<Summary, void>({
+      query: () => "/api/v2/summary",
+      providesTags: ["Summary"],
+    }),
+    getNode: builder.query<NodeDetail, string>({
+      query: (id) => `/api/v2/nodes/${encodeURIComponent(id)}`,
+      providesTags: (_res, _err, id) => [{ type: "Node", id }],
+    }),
+    getContainers: builder.query<Section<Unit[]>, void>({
+      query: () => "/api/v2/containers",
+      providesTags: ["Containers"],
+    }),
+    getNetwork: builder.query<Section<NetworkInfo>, void>({
+      query: () => "/api/v2/network",
+      providesTags: ["Network"],
+    }),
+    getSeedbox: builder.query<Section<SeedboxSnapshot>, void>({
+      query: () => "/api/v2/seedbox",
+      providesTags: ["Seedbox"],
+    }),
+    getBackups: builder.query<Section<BackupsInfo>, void>({
+      query: () => "/api/v2/backups",
+      providesTags: ["Backups"],
+    }),
+    getJobs: builder.query<Section<Job[]>, void>({
+      query: () => "/api/v2/jobs",
+      providesTags: ["Jobs"],
+    }),
+    getUpdates: builder.query<Section<PendingUpdate[]>, void>({
+      query: () => "/api/v2/updates",
+      providesTags: ["Updates"],
+    }),
+    getSettings: builder.query<SettingsView, void>({
+      query: () => "/api/v2/settings",
+    }),
+    getIncidents: builder.query<IncidentsResponse, { status?: "open" | "resolved" | "all" } | undefined>({
+      query: (arg) => {
+        const status = arg?.status ?? "all";
+        return `/api/incidents?status=${encodeURIComponent(status)}`;
+      },
+      providesTags: ["Incidents"],
+    }),
+    getHistory: builder.query<HistoryResponse, { range?: "24h" | "7d"; includeProbes?: boolean } | undefined>({
+      query: (arg) => {
+        const range = arg?.range ?? "24h";
+        const include = arg?.includeProbes ? "1" : "0";
+        return `/api/history?range=${encodeURIComponent(range)}&includeProbes=${include}`;
+      },
+    }),
+    getDbTables: builder.query<DbTablesResponse, { table?: string; limit?: number } | undefined>({
+      query: (arg) => {
+        const params = new URLSearchParams();
+        if (arg?.table) params.set("table", arg.table);
+        if (arg?.limit) params.set("limit", String(arg.limit));
+        const qs = params.toString();
+        return qs ? `/api/db/tables?${qs}` : "/api/db/tables";
+      },
+    }),
+    createIntent: builder.mutation<ActionIntent, CreateIntentBody>({
+      query: (body) => ({
+        url: "/api/v2/actions/intents",
+        method: "POST",
+        body,
+      }),
+    }),
+    confirmIntent: builder.mutation<ActionStatus, string>({
+      query: (intentId) => ({
+        url: `/api/v2/actions/intents/${encodeURIComponent(intentId)}/confirm`,
+        method: "POST",
+      }),
+      invalidatesTags: ["Actions"],
+    }),
+    getAction: builder.query<ActionStatus, string>({
+      query: (id) => `/api/v2/actions/${encodeURIComponent(id)}`,
+      providesTags: (_res, _err, id) => [{ type: "Actions", id }],
+    }),
+    listActions: builder.query<ActionStatus[], { limit?: number } | undefined>({
+      query: (arg) => `/api/v2/actions?limit=${arg?.limit ?? 20}`,
+      providesTags: ["Actions"],
+    }),
+    runProbe: builder.mutation<OverviewResponse, void>({
+      query: () => ({
+        url: "/api/cron/run",
+        method: "POST",
+      }),
+      invalidatesTags: ["Summary", "Incidents"],
+    }),
+  }),
+});
+
+export const {
+  useGetSummaryQuery,
+  useGetNodeQuery,
+  useGetContainersQuery,
+  useGetNetworkQuery,
+  useGetSeedboxQuery,
+  useGetBackupsQuery,
+  useGetJobsQuery,
+  useGetUpdatesQuery,
+  useGetSettingsQuery,
+  useGetIncidentsQuery,
+  useGetHistoryQuery,
+  useGetDbTablesQuery,
+  useCreateIntentMutation,
+  useConfirmIntentMutation,
+  useGetActionQuery,
+  useListActionsQuery,
+  useRunProbeMutation,
+} = opsApi;

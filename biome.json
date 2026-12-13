@@ -9,11 +9,17 @@
     "includes": [
       "src/**/*.ts",
       "tests/**/*.ts",
-      "public/**/*.js",
-      "public/**/*.css",
-      "scripts/**/*.mjs",
+      "web/src/**/*.ts",
+      "web/src/**/*.tsx",
+      "web/src/**/*.css",
+      "web/public/**/*.js",
       "azure-probe/src/**/*.js"
     ]
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
   },
   "formatter": {
     "enabled": true,
