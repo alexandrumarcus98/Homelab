@@ -21,6 +21,7 @@ import {
   FIXTURE_UPDATES,
   makeActionIntent,
   makeActionStatus,
+  makeLogVolume,
 } from "./fixtures/ops";
 
 export type MockRouteResult = Response | { status?: number; body: unknown };
@@ -44,6 +45,10 @@ export function createDefaultRoutes(): MockFetchRoutes {
     "/api/v2/updates": { body: { available: true, updatedAt: FIXTURE_NOW, data: FIXTURE_UPDATES } },
     "/api/v2/settings": { body: FIXTURE_SETTINGS },
     "/api/v2/logs": { body: { lines: FIXTURE_LOGS, cursor: 103 } },
+    "/api/v2/logs/volume": (url) => {
+      const range = url.searchParams.get("range");
+      return { body: makeLogVolume(range === "1h" || range === "24h" ? range : "6h") };
+    },
     "/api/history": { body: FIXTURE_HISTORY },
     "/api/incidents": { body: FIXTURE_INCIDENTS },
     "/api/db/tables": { body: FIXTURE_DB_TABLES },

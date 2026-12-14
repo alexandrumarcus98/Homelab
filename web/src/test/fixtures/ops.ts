@@ -4,6 +4,7 @@ import type {
   BackupsInfo,
   Job,
   LogLine,
+  LogVolume,
   NetworkInfo,
   NodeDetail,
   PendingUpdate,
@@ -562,4 +563,22 @@ export function makeActionStatus(overrides: Partial<ActionStatus> = {}): ActionS
     output: "All checks passed",
     ...overrides,
   };
+}
+
+/** 6h of 5-minute buckets ending at the bucket after FIXTURE_NOW; the last two buckets carry lines. */
+export function makeLogVolume(range: LogVolume["range"] = "6h"): LogVolume {
+  const bucketSec = range === "1h" ? 60 : range === "6h" ? 300 : 900;
+  const count = (range === "1h" ? 3600 : range === "6h" ? 21_600 : 86_400) / bucketSec;
+  const to = (Math.floor(FIXTURE_NOW / bucketSec) + 1) * bucketSec;
+  const from = to - count * bucketSec;
+  const buckets = Array.from({ length: count }, (_, i) => ({
+    t: from + i * bucketSec,
+    error: 0,
+    warn: 0,
+    info: 0,
+    debug: 0,
+  }));
+  buckets[count - 2] = { ...buckets[count - 2], error: 2, warn: 3, info: 10 };
+  buckets[count - 1] = { ...buckets[count - 1], warn: 1, info: 4, debug: 1 };
+  return { range, bucketSec, from, to, buckets };
 }

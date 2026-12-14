@@ -43,6 +43,9 @@ const searchSchema = z.object({
   scope: z.string().optional(),
   sel: z.string().optional(),
   tab: z.string().optional(),
+  /** Live Logs time window, unix seconds: [since, until). */
+  since: z.number().int().nonnegative().optional(),
+  until: z.number().int().nonnegative().optional(),
 });
 
 export type AppSearch = z.infer<typeof searchSchema>;

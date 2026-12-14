@@ -1,9 +1,8 @@
-import type { LogLine } from "@contract";
-import { useVirtualizer } from "@tanstack/react-virtual";
-import { Pause, Play, Search } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
-import { POLL_MS, useGetSummaryQuery, usePollInterval } from "@/app/opsApi";
-import { MAX_LOG_BUFFER, useLogStream } from "@/app/useLogStream";
+import type { LogLine, LogVolumeRange } from "@contract";
+import { Pause, Play, Radio, Search } from "lucide-react";
+import { useMemo, useState } from "react";
+import { POLL_MS, useGetLogsQuery, useGetLogVolumeQuery, useGetSummaryQuery, usePollInterval } from "@/app/opsApi";
+import { filterLogLines, MAX_LOG_BUFFER, useLogStream } from "@/app/useLogStream";
 import { useScopes } from "@/lib/scope";
 import { PageHeader } from "@/shell/PageHeader";
 import { Badge } from "@/ui/Badge";
@@ -13,7 +12,13 @@ import { Card } from "@/ui/Card";
 import { Mono } from "@/ui/Mono";
 import { SectionState } from "@/ui/SectionState";
 import { LogInspector } from "./LogInspector";
-import { LogRow } from "./LogRow";
+import { LogTable } from "./LogTable";
+import { LogVolumeChart } from "./LogVolumeChart";
+import { fmtWindowUtc } from "./levels";
+import { useLogWindow } from "./useLogWindow";
+
+/** Server cap on one /api/v2/logs page; a window with more lines shows the newest this many. */
+const WINDOW_LIMIT = 500;
 
 type LevelFilter = "all" | "error" | "warn" | "info";
 
@@ -42,54 +47,54 @@ export function LogsView() {
 
   const activeLevels = useMemo<LogLine["level"][]>(() => (levelFilter === "all" ? [] : [levelFilter]), [levelFilter]);
 
-  const { lines, allLines, connected, dropped, pendingCount, flushPending } = useLogStream({
+  const {
+    lines: liveLines,
+    allLines,
+    connected,
+    dropped,
+    pendingCount,
+    flushPending,
+  } = useLogStream({
     levels: activeLevels,
     scopes,
     q: query,
     paused,
   });
 
+  const [volumeRange, setVolumeRange] = useState<LogVolumeRange>("6h");
+  const volumePoll = usePollInterval(POLL_MS.logVolume);
+  const scopeParam = scopes.length > 0 ? scopes.join(",") : undefined;
+  const volume = useGetLogVolumeQuery({ range: volumeRange, scope: scopeParam }, { pollingInterval: volumePoll });
+
+  const { window: logWindow, setWindow } = useLogWindow();
+  const windowQuery = useGetLogsQuery(
+    logWindow ? { since: logWindow.since, until: logWindow.until, scope: scopeParam, limit: WINDOW_LIMIT } : undefined,
+    { skip: !logWindow },
+  );
+  const windowLines = logWindow ? (windowQuery.data?.lines ?? []) : null;
+
+  const sourceLines = windowLines ?? allLines;
+  const lines = useMemo(
+    () => (windowLines ? filterLogLines(windowLines, activeLevels, query) : liveLines),
+    [windowLines, activeLevels, query, liveLines],
+  );
+
   const counts = useMemo(() => {
     let error = 0;
     let warn = 0;
     let info = 0;
-    for (const l of allLines) {
+    for (const l of sourceLines) {
       if (l.level === "error") error += 1;
       else if (l.level === "warn") warn += 1;
       else if (l.level === "info") info += 1;
     }
-    return { all: allLines.length, error, warn, info };
-  }, [allLines]);
+    return { all: sourceLines.length, error, warn, info };
+  }, [sourceLines]);
 
   const selectedLine = useMemo(
     () => (selectedId !== null ? (lines.find((l) => l.id === selectedId) ?? null) : null),
     [lines, selectedId],
   );
-
-  const scrollRef = useRef<HTMLDivElement | null>(null);
-  const virtualizer = useVirtualizer({
-    count: lines.length,
-    getScrollElement: () => scrollRef.current,
-    estimateSize: () => 36,
-    overscan: 10,
-    initialRect: { width: 800, height: 480 },
-    observeElementRect: (instance, cb) => {
-      const el = instance.scrollElement;
-      if (!el) return;
-      const measure = () => {
-        const rect = el.getBoundingClientRect();
-        cb({
-          width: rect.width > 0 ? rect.width : 800,
-          height: rect.height > 0 ? rect.height : 480,
-        });
-      };
-      measure();
-      if (typeof ResizeObserver === "undefined") return;
-      const ro = new ResizeObserver(measure);
-      ro.observe(el);
-      return () => ro.disconnect();
-    },
-  });
 
   const handleResume = () => {
     setPaused(false);
@@ -150,6 +155,19 @@ export function LogsView() {
         </BentoCard>
       </div>
 
+      <LogVolumeChart
+        volume={volume.data}
+        isLoading={volume.isLoading}
+        isError={volume.isError}
+        range={volumeRange}
+        onRangeChange={setVolumeRange}
+        selected={logWindow}
+        onSelect={(w) => {
+          setSelectedId(null);
+          setWindow(w);
+        }}
+      />
+
       <div className="flex flex-wrap items-center justify-between gap-gutter-md rounded-lg border border-outline-variant bg-surface-lowest p-gutter-md">
         <fieldset aria-label="Filter by log level" className="m-0 flex flex-wrap items-center gap-1.5 border-0 p-0">
           {LEVEL_PILLS.map((pill) => {
@@ -191,7 +209,27 @@ export function LogsView() {
         </div>
       </div>
 
-      {paused && pendingCount > 0 ? (
+      {logWindow ? (
+        <div className="flex flex-wrap items-center justify-between gap-gutter-md rounded-md bg-surface-container px-gutter-lg py-gutter-sm text-body-md text-on-surface">
+          <span>
+            Showing lines from <Mono size="sm">{fmtWindowUtc(logWindow.since, logWindow.until)}</Mono>
+            {windowLines && windowLines.length >= WINDOW_LIMIT ? ` (newest ${WINDOW_LIMIT})` : ""}. The live tail keeps
+            running in the background.
+          </span>
+          <Button
+            variant="primary"
+            icon={Radio}
+            onClick={() => {
+              setSelectedId(null);
+              setWindow(null);
+            }}
+          >
+            Back to live
+          </Button>
+        </div>
+      ) : null}
+
+      {!logWindow && paused && pendingCount > 0 ? (
         <div className="flex items-center justify-between gap-gutter-md rounded-md bg-tertiary-container px-gutter-lg py-gutter-sm text-body-md text-on-tertiary-container">
           <span>
             <Mono size="sm">{pendingCount}</Mono> new lines: Resume
@@ -205,39 +243,34 @@ export function LogsView() {
       <div className="grid grid-cols-1 gap-gutter-xl xl:grid-cols-12">
         <div className="xl:col-span-8">
           <Card
-            title="Log stream"
+            title={logWindow ? "Lines in window" : "Log stream"}
             actions={
-              <Badge tone={connected ? "success" : "warning"}>
-                {paused ? "Paused" : connected ? "Connected" : "Offline"}
-              </Badge>
+              logWindow ? (
+                <Badge tone="info">{fmtWindowUtc(logWindow.since, logWindow.until)}</Badge>
+              ) : (
+                <Badge tone={connected ? "success" : "warning"}>
+                  {paused ? "Paused" : connected ? "Connected" : "Offline"}
+                </Badge>
+              )
             }
           >
             {lines.length === 0 ? (
-              <p className="py-6 text-body-md text-on-surface-variant">Waiting for redacted log lines…</p>
+              <p className="py-6 text-body-md text-on-surface-variant">
+                {logWindow
+                  ? windowQuery.isFetching
+                    ? "Loading lines for this window…"
+                    : windowQuery.isError
+                      ? "Could not load lines for this window."
+                      : "No lines in this window match the filters."
+                  : "Waiting for redacted log lines…"}
+              </p>
             ) : (
-              <div
-                ref={scrollRef}
-                className="h-[30rem] overflow-auto rounded-md border border-outline-variant bg-surface-lowest"
-              >
-                <div className="relative w-full" style={{ height: `${virtualizer.getTotalSize()}px` }}>
-                  {virtualizer.getVirtualItems().map((vRow) => {
-                    const line = lines[vRow.index];
-                    if (!line) return null;
-                    return (
-                      <div
-                        key={line.id}
-                        className="absolute top-0 left-0 w-full border-b border-outline-variant/50"
-                        style={{
-                          height: `${vRow.size}px`,
-                          transform: `translateY(${vRow.start}px)`,
-                        }}
-                      >
-                        <LogRow line={line} selected={selectedId === line.id} onSelect={(l) => setSelectedId(l.id)} />
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
+              <LogTable
+                lines={lines}
+                selectedId={selectedId}
+                onSelect={(l) => setSelectedId(l.id)}
+                label={logWindow ? "Log lines in the selected window" : "Live log lines"}
+              />
             )}
           </Card>
         </div>

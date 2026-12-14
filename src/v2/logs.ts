@@ -1,4 +1,10 @@
-import type { LogLine } from "../contract/v2";
+import {
+  LOG_VOLUME_BUCKET_SEC,
+  type LogLine,
+  type LogVolume,
+  type LogVolumeBucket,
+  type LogVolumeRange,
+} from "../contract/v2";
 import type { Env } from "../types";
 
 const VALID_LEVELS = new Set<LogLine["level"]>(["debug", "info", "warn", "error"]);
@@ -9,6 +15,10 @@ export interface QueryLogsParams {
   scopes?: string[];
   q?: string;
   limit?: number;
+  /** Inclusive lower bound on ts (unix seconds). */
+  since?: number;
+  /** Exclusive upper bound on ts (unix seconds). */
+  until?: number;
 }
 
 interface LogRow {
@@ -41,6 +51,109 @@ export function parseCsvParam(raw: string | null): string[] {
     .filter(Boolean);
 }
 
+const MAX_SCOPES = 16;
+
+function appendLevelFilter(where: string[], binds: unknown[], rawLevels: string[] | undefined): void {
+  const levels = (rawLevels ?? []).map((l) => l.toLowerCase()).filter((l) => VALID_LEVELS.has(l as LogLine["level"]));
+  if (levels.length > 0) {
+    where.push(`level IN (${levels.map(() => "?").join(", ")})`);
+    binds.push(...levels);
+  }
+}
+
+function appendScopeAndQueryFilters(
+  where: string[],
+  binds: unknown[],
+  rawScopes: string[] | undefined,
+  rawQ: string | undefined,
+): void {
+  const scopes = (rawScopes ?? [])
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .slice(0, MAX_SCOPES);
+  if (scopes.length > 0) {
+    where.push(`scope IN (${scopes.map(() => "?").join(", ")})`);
+    binds.push(...scopes);
+  }
+
+  const q = rawQ?.trim();
+  if (q) {
+    where.push("instr(lower(msg), lower(?)) > 0");
+    binds.push(q.slice(0, 256));
+  }
+}
+
+function isFiniteNumber(n: unknown): n is number {
+  return typeof n === "number" && Number.isFinite(n);
+}
+
+function appendTimeWindow(
+  where: string[],
+  binds: unknown[],
+  since: number | undefined,
+  until: number | undefined,
+): void {
+  if (isFiniteNumber(since)) {
+    where.push("ts >= ?");
+    binds.push(Math.floor(since));
+  }
+  if (isFiniteNumber(until)) {
+    where.push("ts < ?");
+    binds.push(Math.floor(until));
+  }
+}
+
+export function parseLogVolumeRange(raw: string | null): LogVolumeRange | null {
+  if (raw === null || raw === "") return "24h";
+  return raw === "1h" || raw === "6h" || raw === "24h" ? raw : null;
+}
+
+export interface QueryLogVolumeParams {
+  range: LogVolumeRange;
+  nowSec: number;
+  scopes?: string[];
+  q?: string;
+}
+
+/**
+ * Counts log lines per level in fixed buckets ending at the bucket after `nowSec`.
+ * Every bucket in the window is returned, zero-filled, oldest first.
+ */
+export async function queryLogVolume(db: D1Database, params: QueryLogVolumeParams): Promise<LogVolume> {
+  const bucketSec = LOG_VOLUME_BUCKET_SEC[params.range];
+  const count = (params.range === "1h" ? 3600 : params.range === "6h" ? 21_600 : 86_400) / bucketSec;
+  const to = (Math.floor(params.nowSec / bucketSec) + 1) * bucketSec;
+  const from = to - count * bucketSec;
+
+  const where: string[] = [];
+  const binds: unknown[] = [];
+  appendTimeWindow(where, binds, from, to);
+  appendScopeAndQueryFilters(where, binds, params.scopes, params.q);
+
+  const res = await db
+    .prepare(
+      `SELECT (ts / ?) * ? AS t, level, COUNT(*) AS n FROM log_lines WHERE ${where.join(" AND ")} GROUP BY t, level`,
+    )
+    .bind(bucketSec, bucketSec, ...binds)
+    .all<{ t: number; level: string; n: number }>();
+
+  const buckets: LogVolumeBucket[] = Array.from({ length: count }, (_, i) => ({
+    t: from + i * bucketSec,
+    error: 0,
+    warn: 0,
+    info: 0,
+    debug: 0,
+  }));
+  for (const row of res.results ?? []) {
+    const bucket = buckets[Math.floor((row.t - from) / bucketSec)];
+    if (!bucket) continue;
+    const level = VALID_LEVELS.has(row.level as LogLine["level"]) ? (row.level as LogLine["level"]) : "info";
+    bucket[level] += row.n;
+  }
+
+  return { range: params.range, bucketSec, from, to, buckets };
+}
+
 export async function queryLogs(
   db: D1Database,
   params: QueryLogsParams,
@@ -55,28 +168,9 @@ export async function queryLogs(
     binds.push(Math.round(params.after as number));
   }
 
-  const levels = (params.levels ?? [])
-    .map((l) => l.toLowerCase())
-    .filter((l) => VALID_LEVELS.has(l as LogLine["level"]));
-  if (levels.length > 0) {
-    where.push(`level IN (${levels.map(() => "?").join(", ")})`);
-    binds.push(...levels);
-  }
-
-  const scopes = (params.scopes ?? [])
-    .map((s) => s.trim())
-    .filter(Boolean)
-    .slice(0, 16);
-  if (scopes.length > 0) {
-    where.push(`scope IN (${scopes.map(() => "?").join(", ")})`);
-    binds.push(...scopes);
-  }
-
-  const q = params.q?.trim();
-  if (q) {
-    where.push("instr(lower(msg), lower(?)) > 0");
-    binds.push(q.slice(0, 256));
-  }
+  appendLevelFilter(where, binds, params.levels);
+  appendScopeAndQueryFilters(where, binds, params.scopes, params.q);
+  appendTimeWindow(where, binds, params.since, params.until);
 
   const whereClause = where.length > 0 ? `WHERE ${where.join(" AND ")}` : "";
   const sql = hasAfter

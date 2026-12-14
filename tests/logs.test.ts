@@ -2,7 +2,7 @@ import { env as cfEnv } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
 import worker from "../src/index";
 import type { Env } from "../src/types";
-import { createLogStreamResponse, queryLogs } from "../src/v2/logs";
+import { createLogStreamResponse, queryLogs, queryLogVolume } from "../src/v2/logs";
 
 function makeEnv(overrides: Partial<Env> = {}): Env {
   return {
@@ -196,5 +196,102 @@ describe("Log ingest, filtered query, and SSE tail", () => {
     await reader.cancel();
     await new Promise((r) => setTimeout(r, 30));
     expect(sleeps).toBeLessThan(3);
+  });
+});
+
+describe("Log volume buckets and time-window query", () => {
+  const NOW = 1_700_003_630; // 01:00:30 past a 15-minute boundary pattern
+
+  async function seed(rows: Array<[scope: string, level: string, ts: number, msg: string]>) {
+    await cfEnv.DB.batch(
+      rows.map(([scope, level, ts, msg]) =>
+        cfEnv.DB.prepare("INSERT INTO log_lines (node_id, scope, unit, level, ts, msg) VALUES (?, ?, ?, ?, ?, ?)").bind(
+          "vps",
+          scope,
+          "app",
+          level,
+          ts,
+          msg,
+        ),
+      ),
+    );
+  }
+
+  it("returns dense 1-minute buckets for 1h with per-level counts and zero-filled gaps", async () => {
+    const end = (Math.floor(NOW / 60) + 1) * 60;
+    const from = end - 3600;
+    await seed([
+      ["vps", "error", from + 5, "boom"],
+      ["vps", "warn", from + 10, "careful"],
+      ["vps", "info", from + 20, "hello"],
+      ["vps", "info", from + 65, "next minute"],
+      ["vps", "debug", end - 1, "last bucket"],
+      ["vps", "error", from - 1, "too old"],
+    ]);
+
+    const vol = await queryLogVolume(cfEnv.DB, { range: "1h", nowSec: NOW });
+    expect(vol.range).toBe("1h");
+    expect(vol.bucketSec).toBe(60);
+    expect(vol.from).toBe(from);
+    expect(vol.to).toBe(end);
+    expect(vol.buckets).toHaveLength(60);
+    expect(vol.buckets[0]).toEqual({ t: from, error: 1, warn: 1, info: 1, debug: 0 });
+    expect(vol.buckets[1]).toEqual({ t: from + 60, error: 0, warn: 0, info: 1, debug: 0 });
+    expect(vol.buckets[2]).toEqual({ t: from + 120, error: 0, warn: 0, info: 0, debug: 0 });
+    expect(vol.buckets[59]).toEqual({ t: end - 60, error: 0, warn: 0, info: 0, debug: 1 });
+  });
+
+  it("uses 5-minute buckets for 6h and 15-minute buckets for 24h", async () => {
+    const six = await queryLogVolume(cfEnv.DB, { range: "6h", nowSec: NOW });
+    expect(six.bucketSec).toBe(300);
+    expect(six.buckets).toHaveLength(72);
+    const day = await queryLogVolume(cfEnv.DB, { range: "24h", nowSec: NOW });
+    expect(day.bucketSec).toBe(900);
+    expect(day.buckets).toHaveLength(96);
+    expect(day.to - day.from).toBe(86_400);
+  });
+
+  it("applies scope and q filters to the volume counts", async () => {
+    const end = (Math.floor(NOW / 60) + 1) * 60;
+    await seed([
+      ["media", "error", end - 30, "transcode failed"],
+      ["vps", "error", end - 30, "transcode failed"],
+      ["media", "error", end - 30, "other thing"],
+    ]);
+    const vol = await queryLogVolume(cfEnv.DB, { range: "1h", nowSec: NOW, scopes: ["media"], q: "TRANSCODE" });
+    expect(vol.buckets.reduce((sum, b) => sum + b.error, 0)).toBe(1);
+  });
+
+  it("serves GET /api/v2/logs/volume and rejects an unknown range with 400", async () => {
+    const env = makeEnv();
+    const ok = await worker.fetch(new Request("http://localhost/api/v2/logs/volume?range=6h"), env);
+    expect(ok.status).toBe(200);
+    const body = (await ok.json()) as { range: string; buckets: unknown[] };
+    expect(body.range).toBe("6h");
+    expect(body.buckets).toHaveLength(72);
+
+    const fallback = await worker.fetch(new Request("http://localhost/api/v2/logs/volume"), env);
+    expect(((await fallback.json()) as { range: string }).range).toBe("24h");
+
+    const bad = await worker.fetch(new Request("http://localhost/api/v2/logs/volume?range=7d"), env);
+    expect(bad.status).toBe(400);
+  });
+
+  it("filters GET /api/v2/logs to a [since, until) time window", async () => {
+    await seed([
+      ["vps", "info", 1_700_000_000, "before"],
+      ["vps", "info", 1_700_000_060, "inside start"],
+      ["vps", "info", 1_700_000_119, "inside end"],
+      ["vps", "info", 1_700_000_120, "after"],
+    ]);
+    const direct = await queryLogs(cfEnv.DB, { since: 1_700_000_060, until: 1_700_000_120 });
+    expect(direct.lines.map((l) => l.msg)).toEqual(["inside start", "inside end"]);
+
+    const res = await worker.fetch(
+      new Request("http://localhost/api/v2/logs?since=1700000060&until=1700000120"),
+      makeEnv(),
+    );
+    const body = (await res.json()) as { lines: Array<{ msg: string }> };
+    expect(body.lines.map((l) => l.msg)).toEqual(["inside start", "inside end"]);
   });
 });

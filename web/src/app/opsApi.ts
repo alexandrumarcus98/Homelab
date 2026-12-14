@@ -5,6 +5,8 @@ import type {
   BackupsInfo,
   Job,
   LogLine,
+  LogVolume,
+  LogVolumeRange,
   NetworkInfo,
   NodeDetail,
   PendingUpdate,
@@ -29,6 +31,7 @@ export const POLL_MS = {
   jobs: 60_000,
   updates: 300_000,
   action: 2_000,
+  logVolume: 60_000,
 } as const;
 
 export function usePageVisible(): boolean {
@@ -60,6 +63,13 @@ export interface LogsQueryArgs {
   scope?: string;
   q?: string;
   limit?: number;
+  since?: number;
+  until?: number;
+}
+
+export interface LogVolumeArgs {
+  range: LogVolumeRange;
+  scope?: string;
 }
 
 export interface LogsResponse {
@@ -127,8 +137,17 @@ export const opsApi = createApi({
         if (arg?.scope) params.set("scope", arg.scope);
         if (arg?.q) params.set("q", arg.q);
         if (arg?.limit !== undefined) params.set("limit", String(arg.limit));
+        if (arg?.since !== undefined) params.set("since", String(arg.since));
+        if (arg?.until !== undefined) params.set("until", String(arg.until));
         const qs = params.toString();
         return qs ? `/api/v2/logs?${qs}` : "/api/v2/logs";
+      },
+    }),
+    getLogVolume: builder.query<LogVolume, LogVolumeArgs>({
+      query: ({ range, scope }) => {
+        const params = new URLSearchParams({ range });
+        if (scope) params.set("scope", scope);
+        return `/api/v2/logs/volume?${params.toString()}`;
       },
     }),
     getIncidents: builder.query<IncidentsResponse, { status?: "open" | "resolved" | "all" } | undefined>({
@@ -197,6 +216,7 @@ export const {
   useGetUpdatesQuery,
   useGetSettingsQuery,
   useGetLogsQuery,
+  useGetLogVolumeQuery,
   useGetIncidentsQuery,
   useGetHistoryQuery,
   useGetDbTablesQuery,

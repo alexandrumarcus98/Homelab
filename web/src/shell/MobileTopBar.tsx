@@ -27,7 +27,7 @@ export function MobileTopBar({ up, total, logsWarn1h = 0, viewerEmail }: MobileT
   const isBooth = pathname === "/booth" || pathname.startsWith("/booth/");
 
   return (
-    <header className="flex items-center justify-between gap-2 bg-rail px-4 py-3 text-on-rail">
+    <header className="sticky top-0 z-30 flex items-center justify-between gap-2 bg-rail px-4 py-3 text-on-rail">
       <div className="flex items-center gap-3 min-w-0">
         <Link to="/" className="flex items-center gap-2 text-on-rail">
           <Waypoints className="h-5 w-5 shrink-0" aria-hidden="true" />

@@ -53,7 +53,7 @@ export function Rail({ up, total, logsWarn1h = 0, viewerEmail }: RailProps) {
       <aside
         aria-label="Primary navigation"
         className={[
-          "relative flex h-screen shrink-0 flex-col bg-rail text-on-rail transition-[width] duration-(--dur-surface-enter) ease-(--ease-surface-enter)",
+          "sticky top-0 z-30 flex h-dvh shrink-0 self-start flex-col bg-rail text-on-rail transition-[width] duration-(--dur-surface-enter) ease-(--ease-surface-enter)",
           collapsed ? "w-rail-collapsed" : "w-rail",
         ].join(" ")}
       >
