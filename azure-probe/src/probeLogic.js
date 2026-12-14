@@ -91,6 +91,39 @@ function sleep(ms) {
   return ms > 0 ? new Promise((resolve) => setTimeout(resolve, ms)) : Promise.resolve();
 }
 
+async function pingHealthcheck(env, logger, summary = "") {
+  const log = typeof logger?.log === "function" ? (...args) => logger.log(...args) : () => {};
+  const logErr = typeof logger?.error === "function" ? (...args) => logger.error(...args) : log;
+  const rawUrl = typeof env?.HEALTHCHECKS_PING_URL === "string" ? env.HEALTHCHECKS_PING_URL.trim() : "";
+  if (!rawUrl) {
+    return false;
+  }
+  if (!isValidHttpUrl(rawUrl)) {
+    logErr("Invalid HEALTHCHECKS_PING_URL; skipping healthcheck ping");
+    return false;
+  }
+  try {
+    const resp = await fetch(rawUrl, {
+      method: "POST",
+      headers: {
+        "User-Agent": "edge-ops-probe/1.0",
+        "Content-Type": "text/plain; charset=utf-8",
+      },
+      body: summary,
+      signal: AbortSignal.timeout(5000),
+    });
+    await safeCancelBody(resp);
+    if (!resp.ok) {
+      logErr(`Healthchecks ping returned HTTP ${resp.status}`);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    logErr(`Healthchecks ping failed (${err instanceof Error ? err.name : "Error"})`);
+    return false;
+  }
+}
+
 async function runProbeAndPush(env, logger, options = {}) {
   const log = typeof logger?.log === "function" ? (...args) => logger.log(...args) : () => {};
   const logErr = typeof logger?.error === "function" ? (...args) => logger.error(...args) : log;
@@ -138,12 +171,23 @@ async function runProbeAndPush(env, logger, options = {}) {
       await safeCancelBody(resp);
       lastStatus = resp.status;
       if (resp.ok) {
-        return { summary, allOk, pushed: true, status: resp.status };
+        const healthcheckPinged = await pingHealthcheck(env, logger, summary);
+        return { summary, allOk, pushed: true, status: resp.status, healthcheckPinged };
       }
       const retryable = resp.status === 429 || resp.status >= 500;
-      logErr(`Ingest push returned HTTP ${resp.status} (attempt ${attempt + 1}/${retryDelays.length + 1})`);
+      if (resp.status === 401) {
+        logErr(
+          `Ingest push returned HTTP 401 — service token rejected or expired (attempt ${attempt + 1}/${retryDelays.length + 1})`,
+        );
+      } else if (resp.status === 403) {
+        logErr(
+          `Ingest push returned HTTP 403 — service token rejected or expired, or PROBE_NODE_ID not allowlisted (attempt ${attempt + 1}/${retryDelays.length + 1})`,
+        );
+      } else {
+        logErr(`Ingest push returned HTTP ${resp.status} (attempt ${attempt + 1}/${retryDelays.length + 1})`);
+      }
       if (!retryable || attempt === retryDelays.length) {
-        return { summary, allOk, pushed: false, status: resp.status };
+        return { summary, allOk, pushed: false, status: resp.status, healthcheckPinged: false };
       }
     } catch (err) {
       lastStatus = undefined;
@@ -167,5 +211,6 @@ module.exports = {
   DEFAULT_TARGETS,
   getTargets,
   checkTarget,
+  pingHealthcheck,
   runProbeAndPush,
 };
