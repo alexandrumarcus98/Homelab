@@ -32,6 +32,19 @@ jobs:
           npm ci
           npm test
 
+  agent:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: ci-agent-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run ops-agent unit tests
+        run: python -m unittest discover -s agent/tests -v
+
   secret-scan:
     runs-on: ubuntu-latest
     permissions:
@@ -71,7 +84,7 @@ jobs:
           fi
 
   deploy:
-    needs: [verify, secret-scan]
+    needs: [verify, agent, secret-scan]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ENABLE_DEPLOY == 'true'
     runs-on: ubuntu-latest
     concurrency:

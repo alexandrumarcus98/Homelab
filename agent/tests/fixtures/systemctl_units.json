@@ -1,0 +1,5 @@
+[
+  {"unit": "caddy.service", "load": "loaded", "active": "active", "sub": "running", "description": "Caddy web server"},
+  {"unit": "ssh.service", "load": "loaded", "active": "active", "sub": "running", "description": "OpenBSD Secure Shell server"},
+  {"unit": "unlisted.service", "load": "loaded", "active": "active", "sub": "running", "description": "Not in allowlist"}
+]

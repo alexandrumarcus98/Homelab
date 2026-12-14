@@ -1,0 +1,87 @@
+# Example configuration for malex-ops-agent (generic placeholders only).
+# Copy to ~/.config/malex-ops-agent/agent.toml and fill in host-specific values.
+
+[agent]
+worker_url = "https://ops.example.com"
+node_id = "vps"
+booth_url = "http://127.0.0.1:8888"
+state_dir = "~/.local/state/malex-ops-agent"
+snapshot_interval_sec = 60
+logs_interval_sec = 10
+command_wait_sec = 25
+
+[containers]
+# Containers allowed to be restarted via container.restart
+allowed = ["proxy", "booth", "media"]
+# Auxiliary containers (stopped state is informational, not a failure)
+aux = ["worker-aux"]
+
+[units]
+# Allowlisted systemd services reported alongside Docker containers
+systemd = ["caddy.service", "ssh.service"]
+
+[scopes]
+"container.proxy" = "site"
+"container.booth" = "media"
+"container.media" = "media"
+"container.worker-aux" = "vps"
+"systemd.caddy" = "site"
+"systemd.ssh" = "vps"
+
+[privacy]
+# Categories dropped from seedbox queue snapshots as defense-in-depth
+drop_categories = ["private", "restricted"]
+
+[wg]
+iface = "wg0"
+
+[wg.peers]
+# Map WireGuard public-key prefixes to friendly names (keys themselves are never sent)
+"AAAA1111" = "workstation"
+"BBBB2222" = "seedbox-01"
+"CCCC3333" = "laptop"
+
+[fail2ban]
+jails = ["sshd"]
+
+[certs]
+hosts = ["example.com", "media.example.com"]
+
+[restic]
+# Mode-0600 env file containing RESTIC_REPOSITORY / RESTIC_PASSWORD (never put on argv)
+env_file = "~/.config/restic/backup.env"
+
+[databases.booth]
+path = "/var/lib/booth/app.db"
+node = "vps"
+engine = "sqlite"
+
+[jobs.health-check-all]
+name = "Host health check"
+path = "/usr/local/bin/vps-watchdog.sh"
+node = "vps"
+kind = "cron"
+schedule_hint = "*/5 * * * *"
+log = "/var/log/vps-watchdog.log"
+
+[jobs.db-integrity]
+name = "SQLite backup integrity check"
+path = "/usr/local/bin/db-integrity.sh"
+node = "vps"
+kind = "cron"
+schedule_hint = "0 4 * * *"
+log = "/var/log/db-integrity.log"
+
+[updates]
+# Disabled by default because remote registry digest checks require network access
+check_images = false
+
+[host]
+users = ["deploy"]
+
+[logs]
+docker = ["proxy", "booth"]
+
+[[logs.sources]]
+kind = "journald-user"
+units = ["malex-ops-agent.service"]

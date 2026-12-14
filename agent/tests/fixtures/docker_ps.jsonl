@@ -1,0 +1,3 @@
+{"ID":"1111aaaa","Image":"caddy:2.8","Names":"proxy","State":"running","Status":"Up 2 hours (healthy)","Ports":"0.0.0.0:443->443/tcp, 127.0.0.1:8080->8080/tcp"}
+{"ID":"2222bbbb","Image":"ghcr.io/example/booth:latest","Names":"booth","State":"running","Status":"Up 1 hour","Ports":"127.0.0.1:8888->8888/tcp, 10.10.0.1:9000->9000/tcp"}
+{"ID":"3333cccc","Image":"ghcr.io/example/worker:latest","Names":"worker-aux","State":"exited","Status":"Exited (0) 3 hours ago","Ports":""}

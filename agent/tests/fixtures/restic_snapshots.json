@@ -1,0 +1,20 @@
+[
+  {
+    "id": "aaaaaaaa111111112222222233333333",
+    "short_id": "aaaa1111",
+    "time": "2026-12-12T03:30:00Z",
+    "summary": {
+      "total_bytes_processed": 100000000,
+      "total_duration": 18.5
+    }
+  },
+  {
+    "id": "bbbbbbbb444444445555555566666666",
+    "short_id": "bbbb4444",
+    "time": "2026-12-13T03:30:00Z",
+    "summary": {
+      "total_bytes_processed": 120000000,
+      "total_duration": 21.25
+    }
+  }
+]

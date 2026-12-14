@@ -1,0 +1,5 @@
+PATH=/usr/local/bin:/usr/bin:/bin
+# Watchdog cron
+*/5 * * * * /usr/local/bin/vps-watchdog.sh --quiet
+# Private cron that must NEVER appear in jobs snapshot
+15 2 * * * /home/deploy/private-secret-sync.sh --token=topsecret

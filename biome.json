@@ -13,7 +13,8 @@
       "web/src/**/*.tsx",
       "web/src/**/*.css",
       "web/public/**/*.js",
-      "azure-probe/src/**/*.js"
+      "azure-probe/src/**/*.js",
+      "!agent/**"
     ]
   },
   "css": {
