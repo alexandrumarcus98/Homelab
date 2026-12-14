@@ -1,10 +1,11 @@
 import type { LogLine } from "@contract";
 import { act, renderHook, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { useLogStream } from "@/app/useLogStream";
 import { FIXTURE_NOW, FIXTURE_SUMMARY, unavailableSection } from "@/test/fixtures/ops";
 import { renderAt } from "@/test/render";
+import { parseLogWindow } from "./useLogWindow";
 
 class MockEventSource {
   static instances: MockEventSource[] = [];
@@ -65,6 +66,11 @@ function makeLine(id: number, level: LogLine["level"] = "info", msg = `log messa
     msg,
   };
 }
+
+// The lazy /logs route pulls in Recharts; warm the module once so findBy* waits measure rendering, not a cold import.
+beforeAll(async () => {
+  await import("./LogsView");
+}, 30_000);
 
 beforeEach(() => {
   MockEventSource.instances = [];
@@ -182,5 +188,84 @@ describe("B6 Live Logs", () => {
     });
 
     expect((await screen.findAllByText("Not reported yet")).length).toBeGreaterThanOrEqual(1);
+  });
+});
+
+function calledUrls(fetchMock: { mock: { calls: unknown[][] } }): string[] {
+  return fetchMock.mock.calls.map(([input]) =>
+    typeof input === "string" ? input : input instanceof URL ? input.toString() : (input as Request).url,
+  );
+}
+
+describe("Live Logs volume chart and log table", () => {
+  it("shows per-level totals for the range and refetches when the range changes", async () => {
+    const user = userEvent.setup();
+    const { fetchMock } = renderAt("/logs");
+
+    const totals = await screen.findByRole("list", { name: "Totals by level" });
+    await within(totals).findByText("14");
+    expect(within(totals).getByText("Error").parentElement).toHaveTextContent("Error2");
+    expect(within(totals).getByText("Warn").parentElement).toHaveTextContent("Warn4");
+    expect(within(totals).getByText("Debug").parentElement).toHaveTextContent("Debug1");
+    expect(calledUrls(fetchMock).some((u) => u.includes("/api/v2/logs/volume?range=6h"))).toBe(true);
+
+    const rangeGroup = screen.getByRole("group", { name: "Volume time range" });
+    await user.click(within(rangeGroup).getByRole("button", { name: "1h" }));
+    expect(within(rangeGroup).getByRole("button", { name: "1h" })).toHaveAttribute("aria-pressed", "true");
+    expect(calledUrls(fetchMock).some((u) => u.includes("/api/v2/logs/volume?range=1h"))).toBe(true);
+  });
+
+  it("opens a time window from the URL, loads it with since/until, and Back to live clears it", async () => {
+    const user = userEvent.setup();
+    const since = FIXTURE_NOW - 300;
+    const { fetchMock, router } = renderAt(`/logs?since=${since}&until=${since + 300}`);
+
+    expect(await screen.findByRole("heading", { name: "Lines in window" })).toBeInTheDocument();
+    expect(await screen.findByText("Tunnel probe timed out after 5000ms")).toBeInTheDocument();
+    expect(calledUrls(fetchMock).some((u) => u.includes(`since=${since}`) && u.includes(`until=${since + 300}`))).toBe(
+      true,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Back to live" }));
+    expect(await screen.findByRole("heading", { name: "Log stream" })).toBeInTheDocument();
+    expect(router.state.location.search).not.toHaveProperty("since");
+  });
+
+  it("sorts rows by severity, most severe first, when the Level header is clicked", async () => {
+    const user = userEvent.setup();
+    const since = FIXTURE_NOW - 300;
+    renderAt(`/logs?since=${since}&until=${since + 300}`);
+
+    const table = await screen.findByRole("table", { name: "Log lines in the selected window" });
+    await within(table).findByText("Tunnel probe timed out after 5000ms");
+    const levelsInOrder = () =>
+      within(table)
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) => within(row).getAllByRole("cell")[1]?.textContent);
+
+    expect(levelsInOrder()).toEqual(["info", "warn", "error"]);
+    await user.click(within(table).getByRole("button", { name: /Level/ }));
+    expect(levelsInOrder()).toEqual(["error", "warn", "info"]);
+    expect(within(table).getByRole("columnheader", { name: /Level/ })).toHaveAttribute("aria-sort", "descending");
+  });
+
+  it("selects a line for the inspector when its row is clicked", async () => {
+    const user = userEvent.setup();
+    const since = FIXTURE_NOW - 300;
+    renderAt(`/logs?since=${since}&until=${since + 300}`);
+
+    const rowButton = await screen.findByRole("button", { name: "Tunnel probe timed out after 5000ms" });
+    await user.click(rowButton);
+    expect(rowButton).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByText("Select a log line to inspect its full details.")).not.toBeInTheDocument();
+  });
+
+  it("ignores windows that are inverted, non-integer or longer than 15 minutes", () => {
+    expect(parseLogWindow(100, 400)).toEqual({ since: 100, until: 400 });
+    expect(parseLogWindow(400, 100)).toBeNull();
+    expect(parseLogWindow(100, 100 + 901)).toBeNull();
+    expect(parseLogWindow(100.5, 400)).toBeNull();
+    expect(parseLogWindow(undefined, 400)).toBeNull();
   });
 });

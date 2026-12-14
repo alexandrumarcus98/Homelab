@@ -5,7 +5,7 @@ import { Badge } from "@/ui/Badge";
 import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
 import { Mono } from "@/ui/Mono";
-import { logLevelTone } from "./LogRow";
+import { logLevelTone } from "./levels";
 
 export interface LogInspectorProps {
   line: LogLine | null;

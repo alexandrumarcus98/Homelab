@@ -12,7 +12,7 @@ import type {
   Unit,
 } from "../contract/v2";
 import type { Env, OverviewResponse } from "../types";
-import { createLogStreamResponse, parseCsvParam, queryLogs } from "./logs";
+import { createLogStreamResponse, parseCsvParam, parseLogVolumeRange, queryLogs, queryLogVolume } from "./logs";
 import { readSection } from "./sections";
 import { getSettingsView } from "./settings";
 import { getNodeDetail, getSummary } from "./summary";
@@ -145,10 +145,16 @@ export async function handleV2Route(
   }
 
   if (url.pathname === "/api/v2/logs") {
-    const rawAfter = url.searchParams.get("after");
-    const afterNum = rawAfter !== null ? Number(rawAfter) : Number.NaN;
+    const rawAfter = url.searchParams.get("after")?.trim();
+    const afterNum = rawAfter ? Number(rawAfter) : Number.NaN;
     const rawLimit = Number(url.searchParams.get("limit") || "100");
+    const rawSince = url.searchParams.get("since")?.trim();
+    const rawUntil = url.searchParams.get("until")?.trim();
+    const since = rawSince ? Number(rawSince) : Number.NaN;
+    const until = rawUntil ? Number(rawUntil) : Number.NaN;
     const result = await queryLogs(env.DB, {
+      since: Number.isFinite(since) ? since : undefined,
+      until: Number.isFinite(until) ? until : undefined,
       after: Number.isFinite(afterNum) ? afterNum : undefined,
       levels: parseCsvParam(url.searchParams.get("level")),
       scopes: parseCsvParam(url.searchParams.get("scope")),
@@ -156,6 +162,21 @@ export async function handleV2Route(
       limit: Number.isFinite(rawLimit) ? rawLimit : 100,
     });
     return jsonResponse(result);
+  }
+
+  if (url.pathname === "/api/v2/logs/volume") {
+    const range = parseLogVolumeRange(url.searchParams.get("range"));
+    if (!range) {
+      return jsonResponse({ error: "range must be 1h, 6h or 24h" }, 400);
+    }
+    return jsonResponse(
+      await queryLogVolume(env.DB, {
+        range,
+        nowSec,
+        scopes: parseCsvParam(url.searchParams.get("scope")),
+        q: url.searchParams.get("q") ?? undefined,
+      }),
+    );
   }
 
   if (url.pathname === "/api/v2/logs/stream") {

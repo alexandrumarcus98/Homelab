@@ -69,6 +69,22 @@ export function appendToRingBuffer(
   return { next: combined.slice(overflow), overflow };
 }
 
+/** Client-side level and text filter shared by the live tail and the time-window view. */
+export function filterLogLines(lines: LogLine[], levels: LogLine["level"][], q: string): LogLine[] {
+  const query = q.trim().toLowerCase();
+  if (levels.length === 0 && !query) return lines;
+  return lines.filter((line) => {
+    if (levels.length > 0 && !levels.includes(line.level)) {
+      return false;
+    }
+    if (query) {
+      const hay = `${line.msg} ${line.unit}`.toLowerCase();
+      if (!hay.includes(query)) return false;
+    }
+    return true;
+  });
+}
+
 export function useLogStream({
   levels = [],
   scopes = [],
@@ -193,19 +209,7 @@ export function useLogStream({
     };
   }, [scopeKey]);
 
-  const lines = useMemo(() => {
-    const query = q.trim().toLowerCase();
-    return buffer.filter((line) => {
-      if (levels.length > 0 && !levels.includes(line.level)) {
-        return false;
-      }
-      if (query) {
-        const hay = `${line.msg} ${line.unit}`.toLowerCase();
-        if (!hay.includes(query)) return false;
-      }
-      return true;
-    });
-  }, [buffer, levels, q]);
+  const lines = useMemo(() => filterLogLines(buffer, levels, q), [buffer, levels, q]);
 
   return {
     lines,

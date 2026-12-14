@@ -57,6 +57,15 @@
   --ops-inverse-surface: #30312e;
   --ops-inverse-on-surface: #f2f0ec;
   --ops-inverse-primary: #c8c5ca;
+  /* Chart marks for log levels (stack order error → warn → info → debug).
+     Validated with the dataviz palette checker against #ffffff: CVD ΔE ≥ 22, normal ΔE ≥ 27.
+     Warn sits under 3:1 on white, so level names are always shown beside it (legend, tooltip, table). */
+  --ops-chart-error: #ba1a1a;
+  --ops-chart-warn: #e09b00;
+  --ops-chart-info: #1760a5;
+  --ops-chart-debug: #b4b2b7;
+  --ops-chart-grid: #e7e5e0;
+  --ops-chart-axis: #77767b;
 }
 
 /* ---------- Night Ops Dark (deep charcoal-olive) ---------- */
@@ -102,6 +111,13 @@
   --ops-inverse-surface: #e4e2de;
   --ops-inverse-on-surface: #30312e;
   --ops-inverse-primary: #5f5e61;
+  /* Validated against #0e0e0c: lightness band 0.48–0.70, CVD ΔE ≥ 10.8, normal ΔE ≥ 21. */
+  --ops-chart-error: #d23a3a;
+  --ops-chart-warn: #b8961c;
+  --ops-chart-info: #4f8fdb;
+  --ops-chart-debug: #5c5b60;
+  --ops-chart-grid: #2a2a28;
+  --ops-chart-axis: #919095;
 }
 
 /* Semantic utilities: bg-surface, text-on-surface-variant, border-outline-variant, bg-warning-container ... */

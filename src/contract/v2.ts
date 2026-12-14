@@ -219,6 +219,28 @@ export interface LogLine {
   msg: string;
 }
 
+export type LogVolumeRange = "1h" | "6h" | "24h";
+
+/** Bucket width per range: 1h → 60 s, 6h → 300 s, 24h → 900 s. */
+export const LOG_VOLUME_BUCKET_SEC: Record<LogVolumeRange, number> = { "1h": 60, "6h": 300, "24h": 900 };
+
+export interface LogVolumeBucket {
+  /** Bucket start, unix seconds; the bucket covers [t, t + bucketSec). */
+  t: number;
+  error: number;
+  warn: number;
+  info: number;
+  debug: number;
+}
+
+export interface LogVolume {
+  range: LogVolumeRange;
+  bucketSec: number;
+  from: number;
+  to: number;
+  buckets: LogVolumeBucket[];
+}
+
 export interface HostUser {
   name: string;
   sudo: boolean;
