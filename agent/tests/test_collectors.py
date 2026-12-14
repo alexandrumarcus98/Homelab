@@ -286,6 +286,26 @@ class TestCollectors(unittest.TestCase):
             self.assertTrue(dbs[0]["checkOk"])
             self.assertEqual(dbs[0]["lastCheckAt"], _NOW - 300)
 
+            # Second call within TTL reuses cached Restic snapshots without invoking restic again
+            backups_cached = collect_backups(runner, cfg, _NOW + 60)
+            self.assertEqual([s["id"] for s in backups_cached["restic"]], ["bbbb4444", "aaaa1111"])
+            restic_calls = [c for c in runner.calls if c[0][:2] == ["restic", "snapshots"]]
+            self.assertEqual(len(restic_calls), 1)
+            self.assertIn("--no-lock", restic_calls[0][0])
+
+    def test_backups_keeps_databases_when_restic_times_out(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg = _make_config(Path(tmp))
+
+            def timeout_runner(argv: list[str], timeout: int, extra_env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+                del extra_env
+                raise subprocess.TimeoutExpired(argv, timeout)
+
+            backups = collect_backups(timeout_runner, cfg, _NOW)
+            self.assertEqual(backups["restic"], [])
+            self.assertEqual(len(backups["databases"]), 1)
+            self.assertTrue(backups["databases"][0]["checkOk"])
+
     def test_jobs_skips_unmatched_crontab_lines_and_redacts_log_tail(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             cfg = _make_config(Path(tmp))

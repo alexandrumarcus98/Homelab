@@ -3,14 +3,21 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
+import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 from ..config import Config, ConfigError, parse_env_file
 from ..runner import Runner, invoke_runner
+
+_LOG = logging.getLogger(__name__)
+_RESTIC_TIMEOUT_SEC = 30
+_RESTIC_CACHE_TTL_SEC = 900
+_restic_cache: dict[str, tuple[int, list[dict[str, Any]]]] = {}
 
 
 def _parse_iso_ts(raw: Any) -> int | None:
@@ -29,7 +36,12 @@ def _parse_iso_ts(raw: Any) -> int | None:
     return int(dt.timestamp())
 
 
-def _collect_restic(run: Runner, cfg: Config) -> list[dict[str, Any]]:
+def _collect_restic(run: Runner, cfg: Config, now: int) -> list[dict[str, Any]]:
+    cache_key = str(cfg.restic_env_file) if cfg.restic_env_file is not None else ""
+    cached = _restic_cache.get(cache_key)
+    if cached is not None and (now - cached[0]) < _RESTIC_CACHE_TTL_SEC:
+        return list(cached[1])
+
     extra_env: dict[str, str] = {}
     if cfg.restic_env_file is not None:
         if not cfg.restic_env_file.exists():
@@ -39,21 +51,26 @@ def _collect_restic(run: Runner, cfg: Config) -> list[dict[str, Any]]:
         except ConfigError:
             return []
 
-    proc = invoke_runner(
-        run,
-        ["restic", "snapshots", "--json", "--latest", "30"],
-        10,
-        extra_env=extra_env or None,
-    )
+    try:
+        proc = invoke_runner(
+            run,
+            ["restic", "snapshots", "--no-lock", "--json", "--latest", "30"],
+            _RESTIC_TIMEOUT_SEC,
+            extra_env=extra_env or None,
+        )
+    except (subprocess.TimeoutExpired, OSError) as exc:
+        _LOG.warning("Restic snapshot listing failed: %s", exc)
+        return list(cached[1]) if cached is not None else []
+
     if proc.returncode != 0 or not proc.stdout.strip():
-        return []
+        return list(cached[1]) if cached is not None else []
 
     try:
         raw_snaps = json.loads(proc.stdout)
     except json.JSONDecodeError:
-        return []
+        return list(cached[1]) if cached is not None else []
     if not isinstance(raw_snaps, list):
-        return []
+        return list(cached[1]) if cached is not None else []
 
     snapshots: list[dict[str, Any]] = []
     for item in raw_snaps:
@@ -88,7 +105,9 @@ def _collect_restic(run: Runner, cfg: Config) -> list[dict[str, Any]]:
         )
 
     snapshots.sort(key=lambda s: s["time"], reverse=True)
-    return snapshots[:30]
+    result = snapshots[:30]
+    _restic_cache[cache_key] = (now, result)
+    return list(result)
 
 
 def _load_integrity_state(state_dir: Path) -> dict[str, Any]:
@@ -139,8 +158,7 @@ def _collect_databases(cfg: Config) -> list[dict[str, Any]]:
 
 def collect_backups(run: Runner, cfg: Config, now: int) -> dict[str, Any]:
     """Collect recent Restic snapshots and configured database size/integrity state."""
-    del now
     return {
-        "restic": _collect_restic(run, cfg),
+        "restic": _collect_restic(run, cfg, now),
         "databases": _collect_databases(cfg),
     }
