@@ -1,0 +1,12 @@
+Status: active
+Logging: on (low)
+Default: deny (incoming), allow (outgoing), disabled (routed)
+New profiles: skip
+
+To                         Action      From
+--                         ------      ----
+22/tcp                     LIMIT IN    Anywhere                   # SSH ops@example.com
+443/tcp                    ALLOW IN    Anywhere                   # HTTPS
+51820/udp                  ALLOW IN    Anywhere                   # WireGuard
+443/tcp (v6)               ALLOW IN    Anywhere (v6)              # HTTPS
+8080/tcp                   DENY IN     192.0.2.0/24               # Blocked internal

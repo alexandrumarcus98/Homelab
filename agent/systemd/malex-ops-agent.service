@@ -1,0 +1,16 @@
+[Unit]
+Description=Malex Ops Agent (outbound-only VPS collector & allowlisted command runner)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/.local/share/malex-ops-agent
+ExecStart=/usr/bin/python3 -m malex_ops_agent --config %h/.config/malex-ops-agent/agent.toml
+NoNewPrivileges=no
+Restart=on-failure
+RestartSec=30
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=default.target

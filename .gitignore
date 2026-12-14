@@ -16,3 +16,5 @@ coverage/
 *.zip
 stitch_*/
 .privacy-patterns
+__pycache__/
+*.py[cod]

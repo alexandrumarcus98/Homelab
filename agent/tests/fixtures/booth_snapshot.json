@@ -1,0 +1,79 @@
+{
+  "services": [
+    {"name": "qBittorrent", "connected": true, "latency_ms": 14.2, "version": "4.6.5"},
+    {"name": "Radarr", "connected": true, "latency_ms": 22.0, "version": "5.10.0"}
+  ],
+  "transfer": {
+    "down_bps": 12500000,
+    "up_bps": 3200000
+  },
+  "free_disk_bytes": 540000000000,
+  "active_torrents": 2,
+  "queue": [
+    {
+      "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "name": "Example Documentary 2026 1080p",
+      "category": "movies",
+      "state": "downloading",
+      "progress": 64.5,
+      "size": 4500000000,
+      "dlspeed": 12500000,
+      "upspeed": 500000,
+      "ratio": 0.42,
+      "eta": 320,
+      "num_seeds": 45,
+      "num_leechs": 12
+    },
+    {
+      "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "name": "Example Archive ISO",
+      "category": "tv",
+      "state": "seeding",
+      "progress": 100.0,
+      "size": 2100000000,
+      "dlspeed": 0,
+      "upspeed": 2700000,
+      "ratio": 2.15,
+      "eta": 8640000,
+      "num_seeds": 18,
+      "num_leechs": 3
+    },
+    {
+      "hash": "cccccccccccccccccccccccccccccccccccccccc",
+      "name": "Restricted Drop Item",
+      "category": "private",
+      "state": "seeding",
+      "progress": 100.0,
+      "size": 999000000,
+      "dlspeed": 0,
+      "upspeed": 0,
+      "ratio": 1.0,
+      "eta": 8640000,
+      "num_seeds": 1,
+      "num_leechs": 0
+    }
+  ],
+  "maintenance": {
+    "stalled": 0,
+    "arr_warnings": 1,
+    "duplicates": 0,
+    "items": [
+      {
+        "id": "radarr:42",
+        "title": "Example Documentary 2026",
+        "source": "radarr",
+        "message": "Waiting for import"
+      }
+    ]
+  },
+  "users": [
+    {
+      "username": "alex",
+      "role": "admin",
+      "email_masked": "a***@e***.com",
+      "passkeys": 2,
+      "active": true
+    }
+  ],
+  "loops": {}
+}

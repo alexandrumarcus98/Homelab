@@ -1,0 +1,18 @@
+[
+  {
+    "next": 1700010000000000,
+    "left": 5000000,
+    "last": 1699990000000000,
+    "passed": 10000000,
+    "unit": "db-integrity.timer",
+    "activates": "db-integrity.service"
+  },
+  {
+    "next": 1700020000000000,
+    "left": 6000000,
+    "last": 1699980000000000,
+    "passed": 20000000,
+    "unit": "unrelated-system.timer",
+    "activates": "unrelated-system.service"
+  }
+]
