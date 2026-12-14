@@ -293,5 +293,10 @@ describe("Log volume buckets and time-window query", () => {
     );
     const body = (await res.json()) as { lines: Array<{ msg: string }> };
     expect(body.lines.map((l) => l.msg)).toEqual(["inside start", "inside end"]);
+
+    const emptyBounds = await worker.fetch(new Request("http://localhost/api/v2/logs?since=&until=&after="), makeEnv());
+    expect(emptyBounds.status).toBe(200);
+    const emptyBody = (await emptyBounds.json()) as { lines: Array<{ msg: string }> };
+    expect(emptyBody.lines).toHaveLength(4);
   });
 });

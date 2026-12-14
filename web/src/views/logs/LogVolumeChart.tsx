@@ -71,7 +71,11 @@ export function LogVolumeChart({
   const bucketSec = volume?.bucketSec ?? 60;
   const totals = levelTotals(buckets);
   const grandTotal = LOG_LEVELS.reduce((sum, l) => sum + totals[l], 0);
-  const selectedBucket = selected ? buckets.find((b) => b.t === selected.since) : undefined;
+  const selectedBuckets = selected
+    ? buckets.filter((b) => b.t + bucketSec > selected.since && b.t < selected.until)
+    : [];
+  const selectedRange =
+    selectedBuckets.length > 0 ? { x1: selectedBuckets[0].t, x2: selectedBuckets[selectedBuckets.length - 1].t } : null;
 
   const summary = `Log volume over the last ${range}: ${LOG_LEVELS.map(
     (l) => `${totals[l]} ${LOG_LEVEL_LABEL[l].toLowerCase()}`,
@@ -158,10 +162,10 @@ export function LogVolumeChart({
               isAnimationActive={false}
               content={(props) => <VolumeTooltip {...props} bucketSec={bucketSec} />}
             />
-            {selectedBucket ? (
+            {selectedRange ? (
               <ReferenceArea
-                x1={selectedBucket.t}
-                x2={selectedBucket.t}
+                x1={selectedRange.x1}
+                x2={selectedRange.x2}
                 fill="var(--color-primary)"
                 fillOpacity={0.12}
                 stroke="var(--color-primary)"

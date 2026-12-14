@@ -145,11 +145,13 @@ export async function handleV2Route(
   }
 
   if (url.pathname === "/api/v2/logs") {
-    const rawAfter = url.searchParams.get("after");
-    const afterNum = rawAfter !== null ? Number(rawAfter) : Number.NaN;
+    const rawAfter = url.searchParams.get("after")?.trim();
+    const afterNum = rawAfter ? Number(rawAfter) : Number.NaN;
     const rawLimit = Number(url.searchParams.get("limit") || "100");
-    const since = Number(url.searchParams.get("since") ?? Number.NaN);
-    const until = Number(url.searchParams.get("until") ?? Number.NaN);
+    const rawSince = url.searchParams.get("since")?.trim();
+    const rawUntil = url.searchParams.get("until")?.trim();
+    const since = rawSince ? Number(rawSince) : Number.NaN;
+    const until = rawUntil ? Number(rawUntil) : Number.NaN;
     const result = await queryLogs(env.DB, {
       since: Number.isFinite(since) ? since : undefined,
       until: Number.isFinite(until) ? until : undefined,
