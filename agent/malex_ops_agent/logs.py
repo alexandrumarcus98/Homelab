@@ -38,6 +38,26 @@ def should_drop_log_line(raw_msg: str) -> bool:
     return any(marker in lowered for marker in VAULT_DROP_PATTERNS)
 
 
+_OWN_UNIT = "malex-ops-agent.service"
+# Only the read-only collector commands: action commands and every sudo failure stay logged.
+_ROUTINE_NOISE = {
+    "sudo": re.compile(
+        r"^\s*pam_unix\(sudo:session\): session (?:opened|closed) for user |"
+        r"^\s*\S+ : +(?:TTY=\S+ ; )?PWD=.*; USER=root ; COMMAND="
+        r"(?:\S*/wg show \S+ dump|\S*/ufw status verbose|\S*/fail2ban-client status \S+)$"
+    ),
+    "crontab": re.compile(r"^\(\S+\) LIST \(\S+\)$"),
+}
+
+
+def _is_own_routine_noise(unit: str, identifier: Any, raw_msg: str) -> bool:
+    """True for the audit lines the agent's own polling writes to its journal."""
+    if unit != _OWN_UNIT:
+        return False
+    pattern = _ROUTINE_NOISE.get(str(identifier))
+    return bool(pattern and pattern.search(raw_msg))
+
+
 def _priority_to_level(raw: Any) -> str:
     try:
         prio = int(raw)
@@ -157,6 +177,8 @@ def follow_journald(
         ).strip()
         if not unit:
             unit = "system"
+        if _is_own_routine_noise(unit, entry.get("SYSLOG_IDENTIFIER"), raw_msg):
+            continue
 
         raw_ts = entry.get("__REALTIME_TIMESTAMP")
         try:

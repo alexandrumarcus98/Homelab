@@ -36,6 +36,56 @@ class _RecordingWorker:
         return self.status
 
 
+class TestOwnRoutineNoise(unittest.TestCase):
+    """The agent must not ship the audit lines its own polling creates."""
+
+    AGENT = "malex-ops-agent.service"
+
+    def _collect(self, entries: list[tuple[str, str, str, str]]) -> list[str]:
+        stdout = "\n".join(
+            json.dumps(
+                {
+                    "__CURSOR": f"c{i}",
+                    "_SYSTEMD_USER_UNIT": unit,
+                    "SYSLOG_IDENTIFIER": ident,
+                    "PRIORITY": prio,
+                    "MESSAGE": msg,
+                }
+            )
+            for i, (unit, ident, prio, msg) in enumerate(entries)
+        )
+
+        def run(argv: list[str], timeout: int) -> subprocess.CompletedProcess:
+            return subprocess.CompletedProcess(argv, 0, stdout=stdout, stderr="")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            lines = follow_journald(Path(tmp) / "cursor", [self.AGENT], run)
+        return [line["msg"] for line in lines]
+
+    def test_drops_routine_collector_sudo_and_crontab_lines(self) -> None:
+        sudo = "  deploy :  PWD=/srv/agent ; USER=root ; COMMAND="
+        noise = [
+            (self.AGENT, "sudo", "6", "pam_unix(sudo:session): session opened for user root(uid=0) by deploy(uid=1000)"),
+            (self.AGENT, "sudo", "6", "pam_unix(sudo:session): session closed for user root"),
+            (self.AGENT, "sudo", "5", sudo + "/usr/bin/wg show wg0 dump"),
+            (self.AGENT, "sudo", "5", sudo + "/usr/sbin/ufw status verbose"),
+            (self.AGENT, "sudo", "5", sudo + "/usr/bin/fail2ban-client status sshd"),
+            (self.AGENT, "crontab", "6", "(deploy) LIST (deploy)"),
+        ]
+        self.assertEqual(self._collect(noise), [])
+
+    def test_keeps_failures_actions_and_other_units(self) -> None:
+        pwd = "PWD=/srv/agent ; USER=root ; COMMAND="
+        keep = [
+            (self.AGENT, "sudo", "1", "deploy : command not allowed ; " + pwd + "/usr/sbin/ufw status verbose"),
+            (self.AGENT, "sudo", "5", "deploy : " + pwd + "/usr/bin/systemctl start restic-vps-backup.service"),
+            (self.AGENT, "sudo", "3", "pam_unix(sudo:auth): authentication failure; user=deploy"),
+            (self.AGENT, "python3", "6", "snapshot ingest failed with status 500"),
+            ("other.service", "sudo", "6", "pam_unix(sudo:session): session closed for user root"),
+        ]
+        self.assertEqual(len(self._collect(keep)), len(keep))
+
+
 class TestLogs(unittest.TestCase):
     def test_journald_cursor_written_and_reused(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
