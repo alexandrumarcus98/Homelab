@@ -86,6 +86,43 @@ class TestOwnRoutineNoise(unittest.TestCase):
         self.assertEqual(len(self._collect(keep)), len(keep))
 
 
+class TestRoutineAndAdultLines(unittest.TestCase):
+    """Successful monitoring requests and adult-library lines are never shipped."""
+
+    def _collect(self, bodies: list[str]) -> list[str]:
+        stdout = "\n".join(f"2026-12-13T17:00:00Z {body}" for body in bodies)
+
+        def run(argv: list[str], timeout: int) -> subprocess.CompletedProcess[str]:
+            return subprocess.CompletedProcess(argv, 0, stdout=stdout, stderr="")
+
+        return [line["msg"] for line in follow_docker("media-search", 1_700_000_000, run)]
+
+    @staticmethod
+    def _request(path: str, status: int) -> str:
+        return json.dumps({"level": "INFO", "message": f"GET {path} -> {status} (1.2ms)"})
+
+    def test_drops_successful_health_and_agent_requests(self) -> None:
+        routine = [self._request("/api/health", 200), self._request("/api/ops/v1/snapshot", 200)]
+        self.assertEqual(self._collect(routine), [])
+
+    def test_keeps_failed_and_other_requests(self) -> None:
+        keep = [
+            self._request("/api/health", 503),
+            self._request("/api/ops/v1/snapshot", 401),
+            self._request("/api/healthz-report", 200),
+            self._request("/api/grab/history", 200),
+        ]
+        self.assertEqual(len(self._collect(keep)), len(keep))
+
+    def test_drops_lines_mentioning_adult_content(self) -> None:
+        adult = [
+            "INFO Adult preview image served indexer=example cached=false",
+            "WARNING PornoLab search timed out",
+            "ERROR Whisparr request failed",
+        ]
+        self.assertEqual(self._collect(adult), [])
+
+
 class TestLogs(unittest.TestCase):
     def test_journald_cursor_written_and_reused(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

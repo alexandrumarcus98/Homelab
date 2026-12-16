@@ -25,6 +25,10 @@ VAULT_DROP_PATTERNS = (
     "/api/adult-preview",
     "/preview/img",
 )
+# The library stays private even when a line carries no vault route.
+ADULT_DROP_PATTERNS = ("adult", "pornolab", "whisparr")
+# Successful uptime checks and this agent's own polls of the app; failures stay logged.
+_ROUTINE_REQUEST_RE = re.compile(r'"message": ?"GET /api/(?:health|ops/v1/[a-z-]+) -> 200 ')
 
 _DOCKER_TS_RE = re.compile(r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2}))\s+(.*)$")
 _ERROR_RE = re.compile(r"\b(?:ERROR|ERR|FATAL|CRITICAL)\b", re.IGNORECASE)
@@ -33,9 +37,11 @@ _DEBUG_RE = re.compile(r"\b(?:DEBUG|TRACE)\b", re.IGNORECASE)
 
 
 def should_drop_log_line(raw_msg: str) -> bool:
-    """Return True if a raw log line references booth vault or adult preview routes."""
+    """Return True for vault routes, adult-library mentions and successful routine requests."""
     lowered = raw_msg.lower()
-    return any(marker in lowered for marker in VAULT_DROP_PATTERNS)
+    if any(marker in lowered for marker in VAULT_DROP_PATTERNS + ADULT_DROP_PATTERNS):
+        return True
+    return bool(_ROUTINE_REQUEST_RE.search(raw_msg))
 
 
 _OWN_UNIT = "malex-ops-agent.service"
