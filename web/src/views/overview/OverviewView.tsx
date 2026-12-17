@@ -33,7 +33,7 @@ export function OverviewView() {
   });
   const { data: history } = useGetHistoryQuery({ range: "24h", includeProbes: true });
   const { data: jobsSection } = useGetJobsQuery();
-  const { data: backupsSection } = useGetBackupsQuery();
+  const { data: backupsSection, isLoading: backupsLoading, error: backupsError } = useGetBackupsQuery();
   const { data: incidentsData } = useGetIncidentsQuery({ status: "all" });
 
   const { matches } = useScopes();
@@ -52,10 +52,6 @@ export function OverviewView() {
   const vpsNode = summary?.nodes.find((n) => n.kind === "vps");
   const seedboxNode = summary?.nodes.find((n) => n.kind === "seedbox");
   const peakSpikeMs = probeLatencies.length > 0 ? Math.round(Math.max(...probeLatencies)) : null;
-
-  const healthyCount = (summary?.nodes ?? []).filter((n) => n.health === "ok").length;
-  const warnCount = (summary?.nodes ?? []).filter((n) => n.health === "warn").length;
-  const downCount = (summary?.nodes ?? []).filter((n) => n.health === "fail" || n.health === "unknown").length;
 
   const up = summary?.status.up ?? 0;
   const total = summary?.status.total ?? 0;
@@ -76,7 +72,6 @@ export function OverviewView() {
             {summary?.generatedAt ? `Synced ${fmtUtcClock(summary.generatedAt)}` : "Synced —"}
           </Mono>
         </div>
-        {summary?.headline ? <p className="mt-1 text-body-md text-on-surface-variant">{summary.headline}</p> : null}
       </section>
 
       <div className="grid grid-cols-1 gap-gutter-xl sm:grid-cols-2 xl:grid-cols-4">
@@ -138,26 +133,39 @@ export function OverviewView() {
         </BentoCard>
 
         <BentoCard tone="olive" title="Infra & DB">
-          <div className="space-y-gutter-md">
-            <div>
-              <p className="num text-display-lg">{healthyCount}</p>
-              <p className="text-body-sm opacity-80">healthy nodes</p>
-            </div>
-            <dl className="grid grid-cols-3 gap-2 text-body-sm">
-              <div>
-                <dt className="opacity-75">Healthy</dt>
-                <dd className="num font-semibold">{healthyCount}</dd>
-              </div>
-              <div>
-                <dt className="opacity-75">Warning</dt>
-                <dd className="num font-semibold">{warnCount}</dd>
-              </div>
-              <div>
-                <dt className="opacity-75">Down</dt>
-                <dd className="num font-semibold">{downCount}</dd>
-              </div>
-            </dl>
-          </div>
+          <SectionState bare section={backupsSection} isLoading={backupsLoading} error={backupsError}>
+            {(backups) => {
+              const dbs = backups.databases;
+              const passing = dbs.filter((d) => d.checkOk === true).length;
+              const failing = dbs.filter((d) => d.checkOk === false).length;
+              const unchecked = dbs.length - passing - failing;
+              const totalBytes = dbs.reduce((sum, d) => sum + (d.sizeBytes ?? 0), 0);
+              return (
+                <div className="space-y-gutter-md">
+                  <div>
+                    <p className="num text-display-lg">
+                      {passing}/{dbs.length}
+                    </p>
+                    <p className="text-body-sm opacity-80">databases passing checks</p>
+                  </div>
+                  <dl className="grid grid-cols-3 gap-2 text-body-sm">
+                    <div>
+                      <dt className="opacity-75">Failing</dt>
+                      <dd className="num font-semibold">{failing}</dd>
+                    </div>
+                    <div>
+                      <dt className="opacity-75">Unchecked</dt>
+                      <dd className="num font-semibold">{unchecked}</dd>
+                    </div>
+                    <div>
+                      <dt className="opacity-75">Total size</dt>
+                      <dd className="num font-semibold">{totalBytes > 0 ? fmtBytes(totalBytes) : "—"}</dd>
+                    </div>
+                  </dl>
+                </div>
+              );
+            }}
+          </SectionState>
         </BentoCard>
 
         <BentoCard tone="sky" title="Backups & disk">
