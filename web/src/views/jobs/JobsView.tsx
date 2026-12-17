@@ -132,7 +132,7 @@ export function JobsView() {
                       <div className="space-y-1.5">
                         <h3 className="text-label-lg text-on-surface">Last output</h3>
                         {stdout ? (
-                          <pre className="num max-h-48 overflow-auto rounded-md border border-outline-variant bg-surface-low p-gutter-md text-mono-sm text-on-surface whitespace-pre-wrap">
+                          <pre className="num max-h-48 overflow-auto rounded-md border border-outline-variant bg-surface-high p-gutter-md text-mono-sm text-on-surface whitespace-pre-wrap">
                             {stdout}
                           </pre>
                         ) : (

@@ -75,7 +75,7 @@ export function SeedboxQueueSection({ queue, boothUrl, onAction }: SeedboxQueueS
 
   return (
     <div className="space-y-gutter-md">
-      <div className="flex flex-wrap items-center gap-gutter-sm rounded-lg border border-outline-variant bg-surface-lowest p-gutter-md">
+      <div className="flex flex-wrap items-center gap-gutter-sm rounded-lg border border-outline-variant bg-surface-container p-gutter-md">
         <div className="relative min-w-48 flex-1">
           <Search
             className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-on-surface-variant"
@@ -87,7 +87,7 @@ export function SeedboxQueueSection({ queue, boothUrl, onAction }: SeedboxQueueS
             placeholder="Filter releases…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full rounded-full border border-outline-variant bg-surface-low py-1.5 pr-3 pl-9 text-body-md text-on-surface placeholder:text-on-surface-variant focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="w-full rounded-full border border-outline-variant bg-surface-high py-1.5 pr-3 pl-9 text-body-md text-on-surface placeholder:text-on-surface-variant focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           />
         </div>
 
@@ -97,7 +97,7 @@ export function SeedboxQueueSection({ queue, boothUrl, onAction }: SeedboxQueueS
             aria-label="Filter by status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
-            className="rounded-full border border-outline-variant bg-surface-low px-3 py-1.5 text-body-sm text-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="rounded-full border border-outline-variant bg-surface-high px-3 py-1.5 text-body-sm text-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <option value="all">All</option>
             <option value="downloading">Downloading</option>
@@ -114,7 +114,7 @@ export function SeedboxQueueSection({ queue, boothUrl, onAction }: SeedboxQueueS
             aria-label="Sort queue"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as SortKey)}
-            className="rounded-full border border-outline-variant bg-surface-low px-3 py-1.5 text-body-sm text-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="rounded-full border border-outline-variant bg-surface-high px-3 py-1.5 text-body-sm text-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <option value="queue">Queue</option>
             <option value="size">Size</option>
@@ -133,7 +133,7 @@ export function SeedboxQueueSection({ queue, boothUrl, onAction }: SeedboxQueueS
                 "rounded-full px-3 py-1 text-label-sm cursor-pointer transition-colors duration-(--dur-state-change)",
                 categoryFilter === "all"
                   ? "bg-primary text-on-primary"
-                  : "border border-outline-variant bg-surface-low text-on-surface-variant hover:bg-surface-container",
+                  : "border border-outline-variant bg-surface-high text-on-surface-variant hover:bg-surface-highest",
               ].join(" ")}
             >
               All categories
@@ -148,7 +148,7 @@ export function SeedboxQueueSection({ queue, boothUrl, onAction }: SeedboxQueueS
                   "rounded-full px-3 py-1 text-label-sm cursor-pointer transition-colors duration-(--dur-state-change)",
                   categoryFilter === cat
                     ? "bg-primary text-on-primary"
-                    : "border border-outline-variant bg-surface-low text-on-surface-variant hover:bg-surface-container",
+                    : "border border-outline-variant bg-surface-high text-on-surface-variant hover:bg-surface-highest",
                 ].join(" ")}
               >
                 {cat}
@@ -242,7 +242,7 @@ export function SeedboxQueueSection({ queue, boothUrl, onAction }: SeedboxQueueS
                       href={downloadsUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-full border border-outline-variant bg-surface-lowest px-4 py-2 text-label-lg text-on-surface hover:bg-surface-low focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-outline-variant bg-surface-container px-4 py-2 text-label-lg text-on-surface hover:bg-surface-low focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                     >
                       <span>Open in Booth</span>
                       <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />

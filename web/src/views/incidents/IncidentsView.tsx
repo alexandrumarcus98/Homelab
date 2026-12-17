@@ -225,7 +225,7 @@ export function IncidentsView() {
                                 {list.length}
                               </Mono>
                             </div>
-                            <ul className="divide-y divide-outline-variant rounded-md border border-outline-variant bg-surface-low px-gutter-md">
+                            <ul className="divide-y divide-outline-variant rounded-md border border-outline-variant bg-surface-high px-gutter-md">
                               {list.map((u) => (
                                 <li
                                   key={`${u.nodeId}:${u.kind}:${u.name}`}

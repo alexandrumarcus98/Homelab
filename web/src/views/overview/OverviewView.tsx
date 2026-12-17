@@ -67,7 +67,7 @@ export function OverviewView() {
         description={summary?.headline ?? "Live node health, traffic, latencies, and maintenance timeline."}
       />
 
-      <section className="rounded-lg border border-outline-variant bg-surface-lowest px-gutter-xl py-gutter-lg">
+      <section className="rounded-lg border border-outline-variant bg-surface-container px-gutter-xl py-gutter-lg">
         <div className="flex flex-wrap items-baseline justify-between gap-gutter-sm">
           <h2 className="font-display text-headline-lg text-on-surface">
             System status: {up} of {total} nodes online

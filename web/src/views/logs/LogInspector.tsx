@@ -65,7 +65,7 @@ export function LogInspector({ line }: LogInspectorProps) {
 
         <div className="space-y-1">
           <p className="text-label-sm text-on-surface-variant">Message</p>
-          <pre className="num max-h-60 overflow-auto rounded-md border border-outline-variant bg-surface-low p-gutter-md text-mono-sm text-on-surface whitespace-pre-wrap break-words">
+          <pre className="num max-h-60 overflow-auto rounded-md border border-outline-variant bg-surface-high p-gutter-md text-mono-sm text-on-surface whitespace-pre-wrap break-words">
             {line.msg}
           </pre>
         </div>
