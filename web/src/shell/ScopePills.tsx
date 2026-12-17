@@ -20,7 +20,7 @@ export function ScopePills({ scopes }: ScopePillsProps) {
           "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary cursor-pointer",
           isAll
             ? "bg-primary text-on-primary"
-            : "border border-outline-variant bg-surface-lowest text-on-surface-variant hover:bg-surface-low",
+            : "border border-outline-variant bg-surface-container text-on-surface-variant hover:bg-surface-high",
         ].join(" ")}
       >
         All
@@ -38,7 +38,7 @@ export function ScopePills({ scopes }: ScopePillsProps) {
               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary cursor-pointer",
               active
                 ? "bg-primary text-on-primary"
-                : "border border-outline-variant bg-surface-lowest text-on-surface-variant hover:bg-surface-low",
+                : "border border-outline-variant bg-surface-container text-on-surface-variant hover:bg-surface-high",
             ].join(" ")}
           >
             {scope.label}

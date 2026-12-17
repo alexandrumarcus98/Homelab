@@ -11,7 +11,7 @@ export interface CardProps {
 export function Card({ title, actions, children, as: Tag = "section", className = "" }: CardProps) {
   return (
     <Tag
-      className={["bg-surface-lowest border border-outline-variant rounded-lg p-gutter-xl", className]
+      className={["bg-surface-container border border-outline-variant rounded-lg p-gutter-xl", className]
         .filter(Boolean)
         .join(" ")}
     >

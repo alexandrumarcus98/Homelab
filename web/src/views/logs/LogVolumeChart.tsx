@@ -97,7 +97,7 @@ export function LogVolumeChart({
                 "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
                 range === r
                   ? "bg-primary text-on-primary"
-                  : "border border-outline-variant bg-surface-low text-on-surface-variant hover:bg-surface-container",
+                  : "border border-outline-variant bg-surface-high text-on-surface-variant hover:bg-surface-highest",
               ].join(" ")}
             >
               {r}

@@ -168,7 +168,7 @@ export function LogsView() {
         }}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-gutter-md rounded-lg border border-outline-variant bg-surface-lowest p-gutter-md">
+      <div className="flex flex-wrap items-center justify-between gap-gutter-md rounded-lg border border-outline-variant bg-surface-container p-gutter-md">
         <fieldset aria-label="Filter by log level" className="m-0 flex flex-wrap items-center gap-1.5 border-0 p-0">
           {LEVEL_PILLS.map((pill) => {
             const active = levelFilter === pill.id;
@@ -183,7 +183,7 @@ export function LogsView() {
                   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
                   active
                     ? "bg-primary text-on-primary"
-                    : "border border-outline-variant bg-surface-low text-on-surface-variant hover:bg-surface-container",
+                    : "border border-outline-variant bg-surface-high text-on-surface-variant hover:bg-surface-highest",
                 ].join(" ")}
               >
                 <span>{pill.label}</span>
@@ -204,7 +204,7 @@ export function LogsView() {
             placeholder="Filter message or unit…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="w-full rounded-full border border-outline-variant bg-surface-low py-1.5 pr-3 pl-9 text-body-md text-on-surface placeholder:text-on-surface-variant focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="w-full rounded-full border border-outline-variant bg-surface-high py-1.5 pr-3 pl-9 text-body-md text-on-surface placeholder:text-on-surface-variant focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           />
         </div>
       </div>

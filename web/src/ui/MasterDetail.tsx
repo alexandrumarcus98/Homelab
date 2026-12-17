@@ -124,7 +124,7 @@ export function MasterDetail<T>({
           aria-label={label}
           aria-activedescendant={activeId ? `md-opt-${activeId}` : undefined}
           onKeyDown={handleKeyDown}
-          className="divide-y divide-outline-variant overflow-hidden rounded-lg border border-outline-variant bg-surface-lowest focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          className="divide-y divide-outline-variant overflow-hidden rounded-lg border border-outline-variant bg-surface-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           {items.map((item) => {
             const id = getId(item);
@@ -151,7 +151,9 @@ export function MasterDetail<T>({
                   {renderRow(item, selected)}
                 </div>
                 {!isXl && selected ? (
-                  <div className="border-t border-outline-variant bg-surface-low p-gutter-lg">{renderDetail(item)}</div>
+                  <div className="border-t border-outline-variant bg-surface-high p-gutter-lg">
+                    {renderDetail(item)}
+                  </div>
                 ) : null}
               </div>
             );

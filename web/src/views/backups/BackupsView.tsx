@@ -209,7 +209,7 @@ export function BackupsView() {
                       "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-label-sm cursor-pointer transition-colors duration-(--dur-state-change)",
                       active
                         ? "bg-primary text-on-primary"
-                        : "border border-outline-variant bg-surface-low text-on-surface-variant hover:bg-surface-container",
+                        : "border border-outline-variant bg-surface-high text-on-surface-variant hover:bg-surface-highest",
                     ].join(" ")}
                   >
                     <span className="num">{t.name}</span>

@@ -122,9 +122,12 @@ export function LogTable({ lines, selectedId, onSelect, label }: LogTableProps) 
   });
 
   return (
-    <div ref={scrollRef} className="h-[30rem] overflow-auto rounded-md border border-outline-variant bg-surface-lowest">
+    <div
+      ref={scrollRef}
+      className="h-[30rem] overflow-auto rounded-md border border-outline-variant bg-surface-container"
+    >
       <table aria-label={label} aria-rowcount={rows.length + 1} className="grid w-full border-collapse">
-        <thead className="sticky top-0 z-10 grid border-b border-outline-variant bg-surface-low">
+        <thead className="sticky top-0 z-10 grid border-b border-outline-variant bg-surface-high">
           {table.getHeaderGroups().map((group) => (
             <tr key={group.id} aria-rowindex={1} className={`${GRID} py-1.5`}>
               {group.headers.map((header) => {

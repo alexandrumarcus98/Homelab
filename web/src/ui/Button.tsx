@@ -11,7 +11,7 @@ const VARIANT_CLASSES: Record<NonNullable<ButtonProps["variant"]>, string> = {
   primary: "bg-primary text-on-primary rounded-full px-4 py-2 text-label-lg hover:opacity-90",
   secondary:
     "border border-outline-variant bg-surface-lowest text-on-surface rounded-full px-4 py-2 text-label-lg hover:bg-surface-low",
-  icon: "h-10 w-10 rounded-full border border-outline-variant bg-surface-lowest text-on-surface hover:bg-surface-low",
+  icon: "h-10 w-10 rounded-full border border-outline-variant bg-surface-container text-on-surface hover:bg-surface-high",
 };
 
 export function Button({

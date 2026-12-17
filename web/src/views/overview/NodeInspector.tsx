@@ -111,7 +111,7 @@ export function NodeInspector({ node, onAction }: NodeInspectorProps) {
             <span>Recent logs</span>
           </h3>
           {recentLogs.length > 0 ? (
-            <ul className="space-y-1.5 rounded-md border border-outline-variant bg-surface-low p-gutter-sm">
+            <ul className="space-y-1.5 rounded-md border border-outline-variant bg-surface-high p-gutter-sm">
               {recentLogs.map((line) => (
                 <li key={line.id} className="flex items-baseline gap-2 text-mono-sm">
                   <Mono size="sm" className="shrink-0 text-on-surface-variant">

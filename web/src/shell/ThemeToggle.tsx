@@ -20,7 +20,7 @@ export function ThemeToggle({ onDarkRail = false }: ThemeToggleProps) {
         "focus-visible:outline-2 focus-visible:outline-offset-2",
         onDarkRail
           ? "bg-primary-container text-on-rail hover:bg-surface-high focus-visible:outline-rail-active"
-          : "border border-outline-variant bg-surface-lowest text-on-surface hover:bg-surface-low focus-visible:outline-primary",
+          : "border border-outline-variant bg-surface-container text-on-surface hover:bg-surface-high focus-visible:outline-primary",
       ].join(" ")}
     >
       {isDark ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
