@@ -118,7 +118,7 @@ describe("web/src/shell", () => {
     expect(parseScopes(undefined)).toEqual([]);
   });
 
-  it("shows mobile menu drawer with 9 nav links at 390px and refocuses trigger on Esc", async () => {
+  it("shows mobile menu drawer with 10 nav links at 390px and refocuses trigger on Esc", async () => {
     const user = userEvent.setup();
     setViewportWidth(390);
 
@@ -129,7 +129,7 @@ describe("web/src/shell", () => {
     await user.click(menuBtn);
 
     const mobileNav = await screen.findByRole("navigation", { name: "Mobile navigation" });
-    expect(within(mobileNav).getAllByRole("link")).toHaveLength(9);
+    expect(within(mobileNav).getAllByRole("link")).toHaveLength(10);
 
     await user.keyboard("{Escape}");
 
