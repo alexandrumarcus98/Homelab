@@ -1,4 +1,3 @@
-import type { SectionName } from "../agent/sections";
 import type { Section } from "../contract/v2";
 
 export const DEFAULT_SECTION_STALE_SEC = 900;
@@ -12,7 +11,7 @@ interface SnapshotRow {
 export async function readSection<T>(
   db: D1Database,
   nodeId: string,
-  section: SectionName,
+  section: string,
   nowSec: number,
   staleSec = DEFAULT_SECTION_STALE_SEC,
 ): Promise<Section<T>> {

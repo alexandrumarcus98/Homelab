@@ -363,3 +363,50 @@ export const ACTION_RULES: Record<ActionKind, ActionRule> = {
     summary: (target) => `Blacklist and re-search ${target}`,
   },
 };
+
+export type HomeDeviceKind = "phone" | "tv" | "computer" | "appliance" | "network" | "iot" | "unknown";
+
+/** One device on the home network, as reported by the home agent. No MAC or IP address ever leaves the home. */
+export interface HomeDevice {
+  /** Opaque, stable id derived on the home machine (keyed hash); not reversible to a MAC address. */
+  id: string;
+  name: string;
+  kind: HomeDeviceKind;
+  vendor: string | null;
+  online: boolean;
+  lastSeenAt: number | null;
+  /** How the agent noticed it. */
+  via: "arp" | "mdns" | "bluetooth";
+  /** True when the name comes from the agent's config; false for devices it has never been told about. */
+  named: boolean;
+}
+
+export interface HomeDevicesSnapshot {
+  devices: HomeDevice[];
+}
+
+/** A device as the dashboard shows it: the agent's report plus history kept by the Worker. */
+export interface HomeDeviceView extends HomeDevice {
+  /** When the Worker first saw it; null when it was already there when tracking began. */
+  firstSeenAt: number | null;
+  /** First seen in the last 24 hours. */
+  isNew: boolean;
+  /** Offline now, but online in at least 80% of tracked hours over the last 7 days. */
+  usuallyOnline: boolean;
+  /** The last 24 hours, oldest first; true when the device was seen online in that hour. */
+  presence24h: boolean[];
+}
+
+export interface HomeDevicesView {
+  devices: HomeDeviceView[];
+}
+
+/** Hourly presence for one device over the last 7 days. */
+export interface HomeDeviceHistory {
+  id: string;
+  firstSeenAt: number | null;
+  /** Epoch seconds at the start of the first hour in `hours`. */
+  fromHour: number;
+  /** 168 entries, oldest first; true when the device was seen online in that hour. */
+  hours: boolean[];
+}

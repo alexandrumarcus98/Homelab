@@ -109,7 +109,7 @@ async function verifyMachineAuth(
   request: Request,
   env: Env,
   expectedSecret: string,
-  codePrefix: "INGEST" | "AGENT",
+  codePrefix: "INGEST" | "AGENT" | "HOME",
 ): Promise<{ ok: true } | { ok: false; status: 403 | 500; error: string }> {
   const authHeader = request.headers.get("authorization") ?? "";
   const match = /^Bearer\s+(.+)$/i.exec(authHeader);
@@ -167,6 +167,14 @@ export async function verifyAgentAuth(
   env: Env,
 ): Promise<{ ok: true } | { ok: false; status: 403 | 500; error: string }> {
   return verifyMachineAuth(request, env, env.AGENT_BEARER_TOKEN ?? "", "AGENT");
+}
+
+/** Verify home-network agent requests via dedicated HOME_BEARER_TOKEN plus Cloudflare Access JWT. */
+export async function verifyHomeAuth(
+  request: Request,
+  env: Env,
+): Promise<{ ok: true } | { ok: false; status: 403 | 500; error: string }> {
+  return verifyMachineAuth(request, env, env.HOME_BEARER_TOKEN ?? "", "HOME");
 }
 
 /** Build a non-cacheable JSON response with baseline security headers. */

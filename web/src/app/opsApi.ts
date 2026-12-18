@@ -3,6 +3,8 @@ import type {
   ActionKind,
   ActionStatus,
   BackupsInfo,
+  HomeDeviceHistory,
+  HomeDevicesView,
   Job,
   LogLine,
   LogVolume,
@@ -29,6 +31,7 @@ export const POLL_MS = {
   seedbox: 15_000,
   backups: 300_000,
   jobs: 60_000,
+  devices: 60_000,
   updates: 300_000,
   action: 2_000,
   logVolume: 60_000,
@@ -89,6 +92,7 @@ export const opsApi = createApi({
     "Seedbox",
     "Backups",
     "Jobs",
+    "Devices",
     "Updates",
     "Incidents",
     "Actions",
@@ -121,6 +125,14 @@ export const opsApi = createApi({
     getJobs: builder.query<Section<Job[]>, void>({
       query: () => "/api/v2/jobs",
       providesTags: ["Jobs"],
+    }),
+    getDevices: builder.query<Section<HomeDevicesView>, void>({
+      query: () => "/api/v2/devices",
+      providesTags: ["Devices"],
+    }),
+    getDeviceHistory: builder.query<HomeDeviceHistory, string>({
+      query: (id) => `/api/v2/devices/${encodeURIComponent(id)}/history`,
+      providesTags: ["Devices"],
     }),
     getUpdates: builder.query<Section<PendingUpdate[]>, void>({
       query: () => "/api/v2/updates",
@@ -213,6 +225,8 @@ export const {
   useGetSeedboxQuery,
   useGetBackupsQuery,
   useGetJobsQuery,
+  useGetDeviceHistoryQuery,
+  useGetDevicesQuery,
   useGetUpdatesQuery,
   useGetSettingsQuery,
   useGetLogsQuery,

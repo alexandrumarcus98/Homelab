@@ -7,6 +7,8 @@ import { createAppRouter } from "@/router";
 import {
   FIXTURE_BACKUPS,
   FIXTURE_DB_TABLES,
+  FIXTURE_DEVICE_HISTORY,
+  FIXTURE_DEVICES,
   FIXTURE_HISTORY,
   FIXTURE_INCIDENTS,
   FIXTURE_JOBS,
@@ -42,6 +44,7 @@ export function createDefaultRoutes(): MockFetchRoutes {
     "/api/v2/seedbox": { body: { available: true, updatedAt: FIXTURE_NOW, data: FIXTURE_SEEDBOX } },
     "/api/v2/backups": { body: { available: true, updatedAt: FIXTURE_NOW, data: FIXTURE_BACKUPS } },
     "/api/v2/jobs": { body: { available: true, updatedAt: FIXTURE_NOW, data: FIXTURE_JOBS } },
+    "/api/v2/devices": { body: { available: true, updatedAt: FIXTURE_NOW, data: FIXTURE_DEVICES } },
     "/api/v2/updates": { body: { available: true, updatedAt: FIXTURE_NOW, data: FIXTURE_UPDATES } },
     "/api/v2/settings": { body: FIXTURE_SETTINGS },
     "/api/v2/logs": { body: { lines: FIXTURE_LOGS, cursor: 103 } },
@@ -91,6 +94,11 @@ export function stubApiFetch(overrides: MockFetchRoutes = {}) {
         ...(matched ?? {}),
         id,
       });
+    }
+
+    const historyMatch = /^\/api\/v2\/devices\/([^/]+)\/history$/.exec(path);
+    if (historyMatch) {
+      return jsonRes({ ...FIXTURE_DEVICE_HISTORY, id: historyMatch[1] });
     }
 
     if (/^\/api\/v2\/actions\/intents\/[^/]+\/confirm$/.test(path)) {

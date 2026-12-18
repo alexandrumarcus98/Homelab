@@ -1,0 +1,8 @@
+{
+  "worker_url": "https://ops.example.com",
+  "interval_sec": 60,
+  "devices": [
+    { "mac": "aa:bb:cc:dd:ee:01", "name": "Living room TV", "kind": "tv" },
+    { "mac": "aa:bb:cc:dd:ee:02", "name": "Washer", "kind": "appliance" }
+  ]
+}

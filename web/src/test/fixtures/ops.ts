@@ -2,6 +2,8 @@ import type {
   ActionIntent,
   ActionStatus,
   BackupsInfo,
+  HomeDeviceHistory,
+  HomeDevicesView,
   Job,
   LogLine,
   LogVolume,
@@ -582,3 +584,57 @@ export function makeLogVolume(range: LogVolume["range"] = "6h"): LogVolume {
   buckets[count - 1] = { ...buckets[count - 1], warn: 1, info: 4, debug: 1 };
   return { range, bucketSec, from, to, buckets };
 }
+
+export const FIXTURE_DEVICES: HomeDevicesView = {
+  devices: [
+    {
+      id: "a1b2c3d4e5f6",
+      name: "Living room TV",
+      kind: "tv",
+      vendor: "Samsung",
+      online: true,
+      lastSeenAt: FIXTURE_NOW,
+      via: "arp",
+      named: true,
+      firstSeenAt: null,
+      isNew: false,
+      usuallyOnline: false,
+      presence24h: Array.from({ length: 24 }, (_, i) => i > 4),
+    },
+    {
+      id: "4b02aa99cc11",
+      name: "Unknown device 4b02",
+      kind: "unknown",
+      vendor: "Espressif",
+      online: true,
+      lastSeenAt: FIXTURE_NOW,
+      via: "arp",
+      named: false,
+      firstSeenAt: FIXTURE_NOW - 240,
+      isNew: true,
+      usuallyOnline: false,
+      presence24h: Array.from({ length: 24 }, (_, i) => i === 23),
+    },
+    {
+      id: "0011223344556677",
+      name: "Washer",
+      kind: "appliance",
+      vendor: null,
+      online: false,
+      lastSeenAt: FIXTURE_NOW - 7200,
+      via: "arp",
+      named: true,
+      firstSeenAt: null,
+      isNew: false,
+      usuallyOnline: true,
+      presence24h: Array.from({ length: 24 }, (_, i) => i < 22),
+    },
+  ],
+};
+
+export const FIXTURE_DEVICE_HISTORY: HomeDeviceHistory = {
+  id: "a1b2c3d4e5f6",
+  firstSeenAt: null,
+  fromHour: (Math.floor(FIXTURE_NOW / 3600) - 167) * 3600,
+  hours: Array.from({ length: 168 }, (_, i) => i % 3 !== 0),
+};

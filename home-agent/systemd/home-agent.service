@@ -1,0 +1,17 @@
+[Unit]
+Description=Home network device reporter
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/.local/share/home-agent
+EnvironmentFile=%h/.config/home-agent/home-agent.env
+ExecStart=/usr/bin/python3 -m home_agent --config %h/.config/home-agent/config.json
+Restart=on-failure
+RestartSec=30
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=default.target

@@ -18,6 +18,7 @@ const SeedboxView = lazy(() => import("@/views/seedbox/SeedboxView"));
 const LogsView = lazy(() => import("@/views/logs/LogsView"));
 const BackupsView = lazy(() => import("@/views/backups/BackupsView"));
 const JobsView = lazy(() => import("@/views/jobs/JobsView"));
+const DevicesView = lazy(() => import("@/views/devices/DevicesView"));
 const IncidentsView = lazy(() => import("@/views/incidents/IncidentsView"));
 const SettingsView = lazy(() => import("@/views/settings/SettingsView"));
 const BoothView = lazy(() => import("@/views/booth/BoothView"));
@@ -100,6 +101,12 @@ const backupsRoute = createRoute({
   component: withSuspense(BackupsView),
 });
 
+const devicesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/devices",
+  component: withSuspense(DevicesView),
+});
+
 const jobsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/jobs",
@@ -148,6 +155,7 @@ export const routeTree = rootRoute.addChildren([
   logsRoute,
   backupsRoute,
   jobsRoute,
+  devicesRoute,
   incidentsRoute,
   settingsRoute,
   boothRoute,

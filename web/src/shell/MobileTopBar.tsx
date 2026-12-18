@@ -49,10 +49,10 @@ export function MobileTopBar({ up, total, logsWarn1h = 0, viewerEmail }: MobileT
             </button>
           </Dialog.Trigger>
           <Dialog.Portal>
-            <Dialog.Overlay className="fixed inset-0 z-40 bg-rail/60" />
+            <Dialog.Overlay className="fixed inset-0 z-40 bg-rail/60 motion-safe:animate-fade-in" />
             <Dialog.Content
               aria-describedby={undefined}
-              className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col bg-rail p-4 text-on-rail focus:outline-none"
+              className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col bg-rail p-4 text-on-rail focus:outline-none motion-safe:animate-sheet-left"
             >
               <div className="mb-4 flex items-center justify-between">
                 <Dialog.Title className="flex items-center gap-2 font-display text-headline-md text-on-rail">
