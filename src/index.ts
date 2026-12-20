@@ -2,8 +2,9 @@ import { completeCommand, pollAgentCommands } from "./agent/commands";
 import { handleIngestV2, MAX_AGENT_BODY_BYTES } from "./agent/ingest-v2";
 import { handleIngestLogs } from "./agent/logs";
 import { getDbTables, getHistory, getIncidentsList, getOverview } from "./api";
-import { jsonResponse, verifyAgentAuth, verifyIngestAuth, verifyUserAccess } from "./auth";
+import { jsonResponse, verifyAgentAuth, verifyHomeAuth, verifyIngestAuth, verifyUserAccess } from "./auth";
 import { runScheduledTasks, tryAcquireManualCronCooldown } from "./cron";
+import { handleIngestDevices, MAX_HOME_BODY_BYTES } from "./home/devices";
 import { handleIngest, parseAllowedNodeIds } from "./ingest";
 import type { Env } from "./types";
 import { handleV2Route } from "./v2/router";
@@ -100,6 +101,22 @@ export default {
           return jsonResponse({ error: result.error }, result.status ?? 400);
         }
         return jsonResponse({ ok: true, nodeId: result.nodeId, status: result.status, recordedAt: nowSec }, 202);
+      }
+
+      // 1a2. Home-network agent: device snapshots (CF_INGEST_ACCESS_AUD + dedicated HOME_BEARER_TOKEN).
+      if (url.pathname === "/api/ingest/devices") {
+        const auth = await verifyHomeAuth(request, env);
+        if (!auth.ok) {
+          return jsonResponse({ error: auth.error }, auth.status);
+        }
+        if (request.method !== "POST") {
+          return jsonResponse({ error: "Method not allowed" }, 405);
+        }
+        const parsed = await parseJsonBody(request, MAX_HOME_BODY_BYTES);
+        if (!parsed.ok) {
+          return jsonResponse({ error: parsed.error }, parsed.status);
+        }
+        return handleIngestDevices(parsed.data, env, nowSec);
       }
 
       // 1b. VPS ops-agent v2 ingest, log shipping, and command channel (CF_INGEST_ACCESS_AUD + dedicated AGENT_BEARER_TOKEN).

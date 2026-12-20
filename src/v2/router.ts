@@ -4,6 +4,7 @@ import { jsonResponse } from "../auth";
 import type {
   BackupsInfo,
   DbStore,
+  HomeDevicesSnapshot,
   Job,
   NetworkInfo,
   PendingUpdate,
@@ -11,6 +12,7 @@ import type {
   SeedboxSnapshot,
   Unit,
 } from "../contract/v2";
+import { HOME_DEVICE_ID_RE, HOME_NODE_ID, HOME_SECTION, readDeviceHistory, readDevicesView } from "../home/devices";
 import type { Env, OverviewResponse } from "../types";
 import { createLogStreamResponse, parseCsvParam, parseLogVolumeRange, queryLogs, queryLogVolume } from "./logs";
 import { readSection } from "./sections";
@@ -18,6 +20,7 @@ import { getSettingsView } from "./settings";
 import { getNodeDetail, getSummary } from "./summary";
 
 const NODE_DETAIL_RE = /^\/api\/v2\/nodes\/([a-zA-Z0-9_.-]+)$/;
+const DEVICE_HISTORY_RE = /^\/api\/v2\/devices\/([a-f0-9]{8,32})\/history$/;
 
 export async function handleV2Route(
   request: Request,
@@ -92,6 +95,22 @@ export async function handleV2Route(
         }
       : section;
     return jsonResponse(merged);
+  }
+
+  if (url.pathname === "/api/v2/devices") {
+    // Devices change slowly and the agent reports every minute; call it stale after 10 minutes.
+    const section = await readSection<HomeDevicesSnapshot>(env.DB, HOME_NODE_ID, HOME_SECTION, nowSec, 600);
+    return jsonResponse(await readDevicesView(env.DB, section, nowSec));
+  }
+
+  const deviceMatch = DEVICE_HISTORY_RE.exec(url.pathname);
+  if (deviceMatch) {
+    const id = deviceMatch[1];
+    const history = HOME_DEVICE_ID_RE.test(id) ? await readDeviceHistory(env.DB, id, nowSec) : null;
+    if (!history) {
+      return jsonResponse({ error: "Not found" }, 404);
+    }
+    return jsonResponse(history);
   }
 
   if (url.pathname === "/api/v2/jobs") {

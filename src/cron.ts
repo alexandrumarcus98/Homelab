@@ -1,5 +1,6 @@
 import { invalidateDashboardCaches } from "./api";
 import { readCache, syncCfAnalytics, syncHealthchecks } from "./external";
+import { pruneHomeDevicesStatements } from "./home/devices";
 import { syncIncidentStates } from "./incidents";
 import { getProbeTargets, runEdgeProbes } from "./probes";
 import { type Env, MANUAL_CRON_COOLDOWN_SEC, NODE_STALE_SEC } from "./types";
@@ -213,6 +214,7 @@ export async function runScheduledTasks(env: Env, nowSec: number, forceAnalytics
       ).bind(nowSec, nowSec - 20 * 60),
       env.DB.prepare("DELETE FROM ops_commands WHERE created_at < ?").bind(nowSec - 90 * 86400),
       env.DB.prepare("DELETE FROM audit_log WHERE created_at < ?").bind(nowSec - 90 * 86400),
+      ...pruneHomeDevicesStatements(env.DB, nowSec),
     ]);
 
     await invalidateDashboardCaches(env.DB);

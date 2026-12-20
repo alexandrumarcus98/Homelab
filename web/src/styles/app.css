@@ -6,3 +6,43 @@
     @apply bg-surface text-on-surface font-body antialiased;
   }
 }
+
+/* Motion for sheets, drawers and status dots. Every use goes through `motion-safe:` so
+   prefers-reduced-motion users get no animation at all. */
+@theme {
+  --animate-sheet-right: ops-slide-in-right 250ms var(--ease-surface-enter);
+  --animate-sheet-left: ops-slide-in-left 250ms var(--ease-surface-enter);
+  --animate-sheet-up: ops-slide-in-up 250ms var(--ease-surface-enter);
+  --animate-fade-in: ops-fade-in 200ms ease-out;
+  --animate-soft-pulse: ops-soft-pulse 1.8s ease-in-out infinite;
+
+  @keyframes ops-slide-in-right {
+    from {
+      transform: translateX(100%);
+    }
+  }
+  @keyframes ops-slide-in-left {
+    from {
+      transform: translateX(-100%);
+    }
+  }
+  @keyframes ops-slide-in-up {
+    from {
+      transform: translateY(100%);
+    }
+  }
+  @keyframes ops-fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes ops-soft-pulse {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-success) 55%, transparent);
+    }
+    50% {
+      box-shadow: 0 0 0 4px color-mix(in oklab, var(--color-success) 0%, transparent);
+    }
+  }
+}

@@ -10,6 +10,7 @@ export interface Env {
   CF_INGEST_ACCESS_AUD?: string;
   INGEST_BEARER_TOKEN?: string;
   AGENT_BEARER_TOKEN?: string;
+  HOME_BEARER_TOKEN?: string;
   HEALTHCHECKS_API_KEY?: string;
   CF_ANALYTICS_TOKEN?: string;
   LOCAL_DEV_BYPASS?: string;

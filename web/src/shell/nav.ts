@@ -11,6 +11,7 @@ import {
   SquareTerminal,
   TriangleAlert,
   Users,
+  Wifi,
 } from "lucide-react";
 
 export type OpsRoutePath =
@@ -18,6 +19,7 @@ export type OpsRoutePath =
   | "/containers"
   | "/network"
   | "/seedbox"
+  | "/devices"
   | "/logs"
   | "/backups"
   | "/jobs"
@@ -45,6 +47,7 @@ export const OPS_NAV_ITEMS: readonly NavItem[] = [
   { to: "/containers", label: "Containers", group: "Monitor", icon: Container },
   { to: "/network", label: "Network", group: "Monitor", icon: ShieldCheck },
   { to: "/seedbox", label: "Seedbox", group: "Monitor", icon: HardDriveDownload },
+  { to: "/devices", label: "Home devices", group: "Monitor", icon: Wifi },
   { to: "/logs", label: "Live logs", group: "Monitor", icon: SquareTerminal, badgeKey: "logsWarn1h" },
   { to: "/backups", label: "DB & backups", group: "Maintain", icon: Database },
   { to: "/jobs", label: "Jobs & cron", group: "Maintain", icon: CalendarClock },
