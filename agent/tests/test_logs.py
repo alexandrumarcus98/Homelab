@@ -267,6 +267,24 @@ class TestLogs(unittest.TestCase):
         self.assertTrue(shipper.flush(worker, node_id="vps"))
         self.assertEqual(len(worker.batches[0]["lines"][0]["msg"]), MAX_MSG_CHARS)
 
+    def test_prefers_structured_json_level_over_text_regex(self) -> None:
+        warn_line = json.dumps(
+            {
+                "level": "warn",
+                "logger": "http.handlers.reverse_proxy",
+                "msg": "aborting with incomplete response",
+                "error": "context canceled",
+            }
+        )
+        info_line = json.dumps({"level": "INFO", "message": "Handled ERROR token in payload"})
+        stdout = f"2026-12-26T20:50:27Z {warn_line}\n2026-12-26T20:50:28Z {info_line}\n"
+
+        def run(argv: list[str], timeout: int) -> subprocess.CompletedProcess[str]:
+            return subprocess.CompletedProcess(argv, 0, stdout=stdout, stderr="")
+
+        collected = follow_docker("caddy-proxy", 1_700_000_000, run)
+        self.assertEqual([line["level"] for line in collected], ["warn", "info"])
+
 
 if __name__ == "__main__":
     unittest.main()

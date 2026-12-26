@@ -78,7 +78,35 @@ def _priority_to_level(raw: Any) -> str:
     return "debug"
 
 
+_JSON_LEVEL_MAP = {
+    "trace": "debug",
+    "debug": "debug",
+    "info": "info",
+    "notice": "info",
+    "warn": "warn",
+    "warning": "warn",
+    "error": "error",
+    "err": "error",
+    "fatal": "error",
+    "critical": "error",
+    "dpanic": "error",
+    "panic": "error",
+}
+
+
 def _parse_level_from_text(text: str) -> str:
+    stripped = text.strip()
+    if stripped.startswith("{") and stripped.endswith("}"):
+        try:
+            payload = json.loads(stripped)
+        except ValueError:
+            payload = None
+        if isinstance(payload, dict):
+            raw_level = payload.get("level")
+            if isinstance(raw_level, str):
+                mapped = _JSON_LEVEL_MAP.get(raw_level.strip().lower())
+                if mapped:
+                    return mapped
     if _ERROR_RE.search(text):
         return "error"
     if _WARN_RE.search(text):
