@@ -1,6 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { unavailableSection } from "@/test/fixtures/ops";
+import { FIXTURE_BACKUPS, FIXTURE_NOW, unavailableSection } from "@/test/fixtures/ops";
 import { renderAt } from "@/test/render";
 
 afterEach(() => {
@@ -31,5 +31,30 @@ describe("B7 DB & Backups", () => {
     });
 
     expect((await screen.findAllByText("Not reported yet")).length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("shows whether each second copy is fresh, late or never finished", async () => {
+    const now = Math.floor(Date.now() / 1000);
+    const copies = [
+      { name: "Fresh copy", lastSuccessAt: now - 3 * 3600, maxAgeHours: 28 },
+      { name: "Late copy", lastSuccessAt: now - 40 * 3600, maxAgeHours: 28 },
+      { name: "New copy", lastSuccessAt: null, maxAgeHours: 28 },
+    ];
+    renderAt("/backups", {
+      "/api/v2/backups": { body: { available: true, updatedAt: FIXTURE_NOW, data: { ...FIXTURE_BACKUPS, copies } } },
+    });
+
+    const items = within(await screen.findByRole("list", { name: "Second copies" })).getAllByRole("listitem");
+    expect(items.map((i) => i.textContent)).toEqual([
+      "Fresh copyLast copied 3h agoOK",
+      "Late copyLast copied 40h agoLate",
+      "New copyNo finished copy yetNever finished",
+    ]);
+  });
+
+  it("leaves the card out when no second copy is reported", async () => {
+    renderAt("/backups");
+    await screen.findByRole("list", { name: "Restic snapshots" });
+    expect(screen.queryByText("Second copies")).not.toBeInTheDocument();
   });
 });

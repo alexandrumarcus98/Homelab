@@ -2,6 +2,7 @@ import {
   ACTION_RULES,
   type ActionKind,
   type AgentSnapshotV2,
+  type BackupCopy,
   type BackupsInfo,
   type BoothUser,
   type CertInfo,
@@ -249,7 +250,21 @@ function validateBackups(raw: unknown): BackupsInfo | null {
     }
   }
 
-  return { restic, databases };
+  const copies: BackupCopy[] = [];
+  if (Array.isArray(raw.copies)) {
+    for (const c of raw.copies.slice(0, 8)) {
+      if (!isRecord(c)) continue;
+      const name = cleanStr(c.name, 64);
+      if (!name) continue;
+      copies.push({
+        name,
+        lastSuccessAt: nonNegIntOrNull(c.lastSuccessAt),
+        maxAgeHours: nonNegIntOrNull(c.maxAgeHours) || 28,
+      });
+    }
+  }
+
+  return { restic, databases, copies };
 }
 
 function validateJobs(raw: unknown): Job[] | null {

@@ -1,15 +1,27 @@
+import type { BackupCopy } from "@contract";
 import { Database, HardDriveUpload, ShieldCheck } from "lucide-react";
 import { useMemo, useState } from "react";
 import { POLL_MS, useGetBackupsQuery, useGetDbTablesQuery, usePollInterval } from "@/app/opsApi";
 import { useAction } from "@/app/useAction";
 import { fmtAgeMin, fmtBytes, fmtTime } from "@/lib/format";
 import { PageHeader } from "@/shell/PageHeader";
-import { Badge } from "@/ui/Badge";
+import { Badge, type BadgeTone } from "@/ui/Badge";
 import { BentoCard } from "@/ui/BentoCard";
 import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
 import { Mono } from "@/ui/Mono";
 import { SectionState } from "@/ui/SectionState";
+
+function copyStatus(copy: BackupCopy): { ageText: string; tone: BadgeTone; label: string } {
+  if (copy.lastSuccessAt === null) return { ageText: "No finished copy yet", tone: "warning", label: "Never finished" };
+  const ageMin = Math.max(0, (Date.now() / 1000 - copy.lastSuccessAt) / 60);
+  const late = ageMin > copy.maxAgeHours * 60;
+  return {
+    ageText: `Last copied ${fmtAgeMin(ageMin)}`,
+    tone: late ? "warning" : "success",
+    label: late ? "Late" : "OK",
+  };
+}
 
 export function BackupsView() {
   const pollMs = usePollInterval(POLL_MS.backups);
@@ -145,7 +157,28 @@ export function BackupsView() {
               </Card>
             </div>
 
-            <div className="xl:col-span-5">
+            <div className="space-y-gutter-xl xl:col-span-5">
+              {backups.copies && backups.copies.length > 0 ? (
+                <Card title="Second copies">
+                  <ul className="divide-y divide-outline-variant" aria-label="Second copies">
+                    {backups.copies.map((copy) => {
+                      const { ageText, tone, label } = copyStatus(copy);
+                      return (
+                        <li
+                          key={copy.name}
+                          className="flex flex-wrap items-center justify-between gap-gutter-sm py-2.5 first:pt-0 last:pb-0"
+                        >
+                          <div>
+                            <p className="text-body-md font-semibold text-on-surface">{copy.name}</p>
+                            <p className="num text-mono-sm text-on-surface-variant">{ageText}</p>
+                          </div>
+                          <Badge tone={tone}>{label}</Badge>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </Card>
+              ) : null}
               <Card title="Restic snapshots">
                 {sortedSnapshots.length > 0 ? (
                   <ul className="divide-y divide-outline-variant" aria-label="Restic snapshots">

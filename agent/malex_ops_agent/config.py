@@ -74,6 +74,15 @@ class DatabaseSpec:
 
 
 @dataclass(frozen=True)
+class BackupCopySpec:
+    """A second copy of the backups; `marker` holds the ISO time of the last good copy."""
+
+    name: str
+    marker: Path
+    max_age_hours: int = 28
+
+
+@dataclass(frozen=True)
 class LogSourceSpec:
     kind: str  # "journald-user" | "journald-system"
     units: tuple[str, ...]
@@ -100,6 +109,7 @@ class Config:
     cert_hosts: tuple[str, ...] = ()
     restic_env_file: Path | None = None
     databases: tuple[DatabaseSpec, ...] = ()
+    backup_copies: tuple[BackupCopySpec, ...] = ()
     host_users: tuple[str, ...] = ()
     log_sources: tuple[LogSourceSpec, ...] = ()
     docker_log_containers: tuple[str, ...] = ()
@@ -301,6 +311,24 @@ def _expand_path(raw: Any) -> Path | None:
     return Path(raw.strip()).expanduser()
 
 
+def parse_backup_copies(raw: Any) -> tuple[BackupCopySpec, ...]:
+    if raw is None:
+        return ()
+    if not isinstance(raw, dict):
+        raise ConfigError("[backup_copies] must be a table")
+    specs: list[BackupCopySpec] = []
+    for key, value in raw.items():
+        marker = _expand_path(value.get("marker")) if isinstance(value, dict) else None
+        if marker is None:
+            raise ConfigError(f"[backup_copies.{key}] missing 'marker'")
+        max_age = value.get("max_age_hours", 28)
+        if not isinstance(max_age, int) or isinstance(max_age, bool) or max_age <= 0:
+            raise ConfigError(f"[backup_copies.{key}] 'max_age_hours' must be a positive whole number")
+        name = str(value.get("name", key)).strip() or key
+        specs.append(BackupCopySpec(name=name, marker=marker, max_age_hours=max_age))
+    return tuple(specs)
+
+
 def load_config(toml_path: Path, env_path: Path | None = None) -> Config:
     """Load and validate Config from a TOML config file and a mode-0600 env file."""
     toml_path = Path(toml_path)
@@ -382,6 +410,7 @@ def load_config(toml_path: Path, env_path: Path | None = None) -> Config:
     restic_env_file = _expand_path(restic_sec.get("env_file"))
 
     databases = _parse_databases(raw.get("databases"), node_id)
+    backup_copies = parse_backup_copies(raw.get("backup_copies"))
 
     host_sec = raw.get("host", {})
     if not isinstance(host_sec, dict):
@@ -425,6 +454,7 @@ def load_config(toml_path: Path, env_path: Path | None = None) -> Config:
         cert_hosts=cert_hosts,
         restic_env_file=restic_env_file,
         databases=databases,
+        backup_copies=backup_copies,
         host_users=host_users,
         log_sources=log_sources,
         docker_log_containers=docker_log_containers,
