@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from ..config import Config, ConfigError, parse_env_file
+from ..config import BackupCopySpec, Config, ConfigError, parse_env_file
 from ..runner import Runner, invoke_runner
 
 _LOG = logging.getLogger(__name__)
@@ -156,9 +156,22 @@ def _collect_databases(cfg: Config) -> list[dict[str, Any]]:
     return stores
 
 
+def collect_backup_copies(specs: tuple[BackupCopySpec, ...]) -> list[dict[str, Any]]:
+    """Report when each second copy last finished (None if it never has)."""
+    copies: list[dict[str, Any]] = []
+    for spec in specs:
+        try:
+            last_success = _parse_iso_ts(spec.marker.read_text(encoding="utf-8", errors="replace"))
+        except OSError:
+            last_success = None
+        copies.append({"name": spec.name, "lastSuccessAt": last_success, "maxAgeHours": spec.max_age_hours})
+    return copies
+
+
 def collect_backups(run: Runner, cfg: Config, now: int) -> dict[str, Any]:
     """Collect recent Restic snapshots and configured database size/integrity state."""
     return {
         "restic": _collect_restic(run, cfg, now),
         "databases": _collect_databases(cfg),
+        "copies": collect_backup_copies(cfg.backup_copies),
     }

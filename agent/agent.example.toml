@@ -51,6 +51,12 @@ hosts = ["example.com", "media.example.com"]
 # Mode-0600 env file containing RESTIC_REPOSITORY / RESTIC_PASSWORD (never put on argv)
 env_file = "~/.config/restic/backup.env"
 
+# Optional: second copies of the backups. The marker file holds the ISO time of the last good copy.
+[backup_copies.object-storage]
+name = "Object storage"
+marker = "~/backups/.copy_last_success"
+max_age_hours = 28
+
 [databases.booth]
 path = "/var/lib/booth/app.db"
 node = "vps"

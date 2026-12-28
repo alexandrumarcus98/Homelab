@@ -182,9 +182,19 @@ export interface DbStore {
   checkOk: boolean | null;
 }
 
+/** A second copy of the backups in another place. */
+export interface BackupCopy {
+  name: string;
+  /** Unix seconds of the last finished copy; null if it never finished. */
+  lastSuccessAt: number | null;
+  maxAgeHours: number;
+}
+
 export interface BackupsInfo {
   restic: ResticSnapshot[];
   databases: DbStore[];
+  /** Missing in snapshots stored by an older agent. */
+  copies?: BackupCopy[];
 }
 
 export interface Job {
