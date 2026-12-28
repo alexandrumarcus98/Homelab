@@ -8,6 +8,27 @@ const MAX_LINES_PER_BATCH = 500;
 const MAX_MSG_CHARS = 2048;
 const VALID_LEVELS = new Set<LogLine["level"]>(["debug", "info", "warn", "error"]);
 
+// D1's free plan allows 100,000 written rows a day (reset at 00:00 UTC) and each log line costs 4 (row + indexes).
+// Past the first limit only warnings and errors are saved; past the second, nothing is.
+const DAILY_LINES_ALL_LEVELS = 10_000;
+const DAILY_LINES_MAX = 15_000;
+
+/**
+ * How many lines were saved today (UTC), from the gap between line ids.
+ * Reads two rows; a COUNT(*) on every batch would use up the free daily reads.
+ */
+async function countLinesToday(env: Env, nowSec: number): Promise<number> {
+  const dayStart = nowSec - (nowSec % 86_400);
+  const row = await env.DB.prepare(
+    `SELECT (SELECT id FROM log_lines WHERE ts >= ? ORDER BY ts ASC LIMIT 1) AS first_id,
+            (SELECT id FROM log_lines ORDER BY id DESC LIMIT 1) AS last_id`,
+  )
+    .bind(dayStart)
+    .first<{ first_id: number | null; last_id: number | null }>();
+  if (row?.first_id == null || row.last_id == null) return 0;
+  return Math.max(0, row.last_id - row.first_id + 1);
+}
+
 export async function handleIngestLogs(parsed: unknown, env: Env, nowSec: number): Promise<Response> {
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
     return jsonResponse({ error: "Invalid log batch payload" }, 400);
@@ -30,6 +51,21 @@ export async function handleIngestLogs(parsed: unknown, env: Env, nowSec: number
   const fallbackScope = primaryNodeCfg?.scopes[0] || configuredScopes[0]?.id || primaryNodeId;
 
   const statements: D1PreparedStatement[] = [];
+  let linesToday = body.lines.length > 0 ? await countLinesToday(env, nowSec) : 0;
+  const save = (scope: string, unit: string, level: LogLine["level"], ts: number, msg: string) => {
+    statements.push(
+      env.DB.prepare("INSERT INTO log_lines (node_id, scope, unit, level, ts, msg) VALUES (?, ?, ?, ?, ?, ?)").bind(
+        nodeId,
+        scope,
+        unit,
+        level,
+        ts,
+        msg,
+      ),
+    );
+    linesToday++;
+  };
+
   for (const item of body.lines.slice(0, MAX_LINES_PER_BATCH)) {
     if (!item || typeof item !== "object" || Array.isArray(item)) continue;
     const rec = item as Record<string, unknown>;
@@ -52,16 +88,27 @@ export async function handleIngestLogs(parsed: unknown, env: Env, nowSec: number
         ? Math.min(nowSec, Math.round(rec.ts))
         : nowSec;
 
-    statements.push(
-      env.DB.prepare("INSERT INTO log_lines (node_id, scope, unit, level, ts, msg) VALUES (?, ?, ?, ?, ?, ?)").bind(
-        nodeId,
-        scope,
-        unit,
-        level,
-        ts,
-        msg,
-      ),
-    );
+    if (linesToday >= DAILY_LINES_MAX) break;
+    if (linesToday >= DAILY_LINES_ALL_LEVELS && level !== "warn" && level !== "error") continue;
+    save(scope, unit, level, ts, msg);
+
+    if (linesToday === DAILY_LINES_ALL_LEVELS) {
+      save(
+        fallbackScope,
+        "log-limit",
+        "warn",
+        nowSec,
+        "Daily log limit reached: only warnings and errors are saved until 00:00 UTC.",
+      );
+    } else if (linesToday === DAILY_LINES_MAX) {
+      save(
+        fallbackScope,
+        "log-limit",
+        "error",
+        nowSec,
+        "Daily log maximum reached: no logs are saved until 00:00 UTC.",
+      );
+    }
   }
 
   if (statements.length > 0) {
