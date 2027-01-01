@@ -1,0 +1,75 @@
+name: BrowserStack Playwright
+
+on:
+  workflow_dispatch:
+
+jobs:
+  e2e:
+    name: Cross-browser smoke (BrowserStack)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      E2E_BASE_URL: http://127.0.0.1:4173
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Verify BrowserStack secrets are configured
+        env:
+          BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
+          BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
+        run: |
+          if [ -z "$BROWSERSTACK_USERNAME" ] || [ -z "$BROWSERSTACK_ACCESS_KEY" ]; then
+            echo "Missing BROWSERSTACK_USERNAME or BROWSERSTACK_ACCESS_KEY repository secret." >&2
+            exit 1
+          fi
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: ".nvmrc"
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+
+      - name: Start Vite preview server
+        run: |
+          pnpm exec vite preview --host 127.0.0.1 --port 4173 --strictPort > /tmp/homelab-bstack.log 2>&1 &
+          echo $! > /tmp/homelab-bstack.pid
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:4173/ >/dev/null; then
+              echo "Preview server ready."
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/homelab-bstack.log >&2
+          exit 1
+
+      - name: Install Playwright & BrowserStack SDK (ephemeral)
+        run: npm install --no-save @playwright/test browserstack-node-sdk
+
+      - name: Run BrowserStack Playwright smoke tests
+        env:
+          BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
+          BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
+        run: npx bstack-exec playwright test --config=playwright.browserstack.config.ts
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: homelab-browserstack-report
+          path: playwright-report
+          if-no-files-found: ignore
+
+      - name: Stop preview server
+        if: always()
+        run: |
+          if [ -f /tmp/homelab-bstack.pid ]; then
+            kill "$(cat /tmp/homelab-bstack.pid)" || true
+          fi
