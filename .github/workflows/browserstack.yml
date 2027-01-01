@@ -50,21 +50,25 @@ jobs:
           cat /tmp/homelab-bstack.log >&2
           exit 1
 
-      - name: Install Playwright & BrowserStack SDK (ephemeral)
-        run: npm install --no-save @playwright/test browserstack-node-sdk
-
-      - name: Run BrowserStack Playwright smoke tests
+      - name: Run BrowserStack Playwright smoke tests (isolated runner)
         env:
           BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
           BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
-        run: npx browserstack-node-sdk playwright test --config=playwright.browserstack.config.ts
+        run: |
+          mkdir -p /tmp/bstack
+          cp browserstack.yml playwright.browserstack.config.ts /tmp/bstack/
+          cp -r e2e /tmp/bstack/
+          cd /tmp/bstack
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund @playwright/test @axe-core/playwright browserstack-node-sdk
+          npx browserstack-node-sdk playwright test --config=playwright.browserstack.config.ts
 
       - name: Upload Playwright report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: homelab-browserstack-report
-          path: playwright-report
+          path: /tmp/bstack/playwright-report
           if-no-files-found: ignore
 
       - name: Stop preview server
